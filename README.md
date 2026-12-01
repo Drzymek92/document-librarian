@@ -39,7 +39,14 @@ LLM-generated summaries and topical tags — so you trade cost for richness expl
 - **Local *and* Google Drive sources** — native Google files are exported (Doc→docx, Sheet→xlsx,
   Slides→pdf) before extraction. *(Optional; see Google Drive support below.)*
 - **Two effort tiers** trading token cost for enrichment depth.
-- **59 tests** covering every extractor, the ingest pipeline, and each retrieval mode.
+- **HTTP service** (FastAPI) — `/search`, `/answer` (retrieval-augmented answers that cite the
+  chunks they used, by locator), and `/health`.
+- **Swappable vector store** — exact DuckDB cosine by default, or **PostgreSQL + pgvector** (HNSW
+  index) chosen by one environment variable; both pass the same behavioural contract tests.
+- **One-command stack** — `docker compose up` brings up the service, pgvector and a CPU-only
+  Ollama, seeds a demo corpus and embeds it; CI does exactly that and runs a real `/search`.
+- **96 tests** covering every extractor, the ingest pipeline, each retrieval mode, both vector
+  stores, the HTTP API and the compose file.
 
 ## Demo
 
@@ -125,9 +132,39 @@ groups, so it sidesteps the crash. Catalogs created before this change are migra
 on open.
 
 **Why the vector store sits behind an interface.** `vector_store.py` defines a `VectorStore` ABC
-with a DuckDB implementation — exact brute-force cosine, no service to run, exact by construction
-and therefore the honest baseline for an approximate store to be measured against. Swapping in a
-managed store means implementing five methods; nothing above the interface changes.
+with two implementations, picked by `VECTOR_STORE=duckdb|pgvector`:
+
+- **DuckDB** (default) — exact brute-force cosine over `chunk_embeddings`, no service to run,
+  exact by construction and therefore the honest baseline to measure an approximate store against.
+- **pgvector** — vectors in PostgreSQL behind an HNSW cosine index. Postgres holds the vector, the
+  model lock and the two filter fields that never change for a chunk (`source_type`, `source`);
+  the DuckDB catalog stays the source of truth for text, locators and tags, and hits are hydrated
+  from it by `chunk_id`. Because the two stores cannot share a transaction, each vector records a
+  hash of the text it was computed from: a chunk rewritten under the same id counts as missing for
+  the backfill, is invisible to search, and is pruned. Filtered queries use pgvector's iterative
+  index scan so a selective filter still fills the result page.
+
+`tests/test_store_contract.py` runs one behavioural contract (model lock, upsert, missing-chunk
+worklist, ranking, every filter, re-ingest staleness, hybrid search through the query layer)
+against both backends; CI provides a pgvector service container for it.
+
+### Service architecture
+
+```mermaid
+flowchart LR
+    U([client]) -->|"GET /search · POST /answer"| API["FastAPI service<br/>(catalog opened read-only)"]
+    API -->|BM25 over chunks| CAT[("DuckDB catalog<br/>documents · chunks · tags")]
+    API -->|"query vector, top-k by cosine"| PG[("PostgreSQL + pgvector<br/>HNSW index")]
+    API -->|"embed query · generate answer"| LLM["OpenAI-compatible endpoint<br/>(bundled Ollama by default)"]
+    PG -. "chunk ids → text + locators" .-> CAT
+    SEED["seed job (one-shot)<br/>ingest + embed"] --> CAT
+    SEED --> PG
+```
+
+`/search` fuses BM25 and vector rankings with RRF; `/answer` retrieves the top passages, numbers
+them, asks the model to answer only from them and cite each claim as `[n]`, then maps every
+citation back to its chunk, file and locator. Out-of-range citations are dropped, and a question
+with no matching passage is refused without a model call.
 
 ## Tech Stack
 
@@ -140,9 +177,12 @@ managed store means implementing five methods; nothing above the interface chang
   enrichment), configured via environment variables
 - **Optional Google Drive source:** R's `googledrive`/`googlesheets4` bridged through `rpy2`
 - **Retrieval:** BM25 + dense embeddings fused with Reciprocal Rank Fusion (k=60), behind a
-  swappable `VectorStore` interface
-- **Testing:** pytest (59 tests), reportlab for synthetic PDF fixtures; retrieval tests run
-  offline against a deterministic stand-in embedder, so no API key is needed to run the suite
+  swappable `VectorStore` interface (DuckDB exact cosine, or PostgreSQL 17 + pgvector 0.8 HNSW)
+- **Service:** FastAPI + uvicorn; Docker Compose stack with digest-pinned images, a CPU-only
+  Ollama (`nomic-embed-text` embeddings, `llama3.2:3b` answers), non-root containers
+- **Testing:** pytest (96 tests; 6 of them need a pgvector database and skip without one),
+  reportlab for synthetic PDF fixtures; retrieval tests run offline against a deterministic
+  stand-in embedder, so no API key is needed to run the suite
 
 ## Getting Started
 
@@ -195,20 +235,42 @@ that dies halfway keeps the vectors it already wrote. The first backfill **locks
 embedding model** — a 1536-d vector and a 3072-d vector cannot be compared, so a later `--model`
 is ignored (with a warning) until the catalog is re-embedded.
 
-### Run in Docker
+### Run the service stack (Docker Compose)
 
 ```bash
-docker build -t document-librarian .
+cp .env.example .env                       # then set POSTGRES_PASSWORD (e.g. openssl rand -hex 16)
+docker compose up -d --build --wait        # pgvector + Ollama → seed demo corpus → API healthy
 
-# The catalog is state, not code — mount it rather than baking it into the image
-docker run --rm -v "$PWD/catalog:/data" document-librarian   python -m scripts.query "client feedback" --db /data/librarian.duckdb
+curl http://127.0.0.1:8000/health
+curl -G http://127.0.0.1:8000/search --data-urlencode "q=how do I roll back a release"
 
-# Embedding needs the LLM gateway, passed at run time (never baked into the image)
-docker run --rm -v "$PWD/catalog:/data"   -e LLM_API_KEY -e LLM_BASE_URL -e LLM_MODEL   document-librarian python -m scripts.embed_backfill --db /data/librarian.duckdb
+# /answer needs a chat model in the bundled Ollama (once per volume, ~2 GB)
+docker compose exec ollama ollama pull llama3.2:3b
+curl -X POST http://127.0.0.1:8000/answer -H 'Content-Type: application/json' \
+     -d '{"question": "When should a canary release be rolled back?"}'
+
+docker compose down                        # add -v to drop the catalog, vectors and models
 ```
 
-The image carries no credentials and no catalog data, and runs as a non-root user. CI builds it on
-every push and runs the CLI inside it, so the build is verified rather than assumed.
+The seed job ingests `demo/corpus/` (five short, fictional team documents written for this demo)
+and embeds it into pgvector; point its `/corpus` mount at your own folder to search your files.
+Only the API is published, and only on `127.0.0.1`; the database and Ollama stay on the
+compose-internal network. Interactive API docs are at `http://127.0.0.1:8000/docs`.
+
+To run the API without compose against an existing catalog (DuckDB vectors, no extra services):
+
+```bash
+uvicorn scripts.api:app --host 127.0.0.1 --port 8000    # reads LIBRARIAN_DB, VECTOR_STORE
+```
+
+The images carry no credentials and no catalog data and run as non-root users; base images are
+pinned by digest. CI builds the image as its own fast gate, then brings the whole stack up, waits
+for it to turn healthy, and asserts that a real hybrid `/search` returns ranked hits.
+
+### Scope
+
+This is a self-directed portfolio project. It runs locally and in CI; it has not served production
+traffic, and nothing here is tuned for scale beyond a single-replica service over one catalog.
 
 ### Google Drive support (optional)
 
@@ -227,11 +289,14 @@ The first run opens a browser for one-time authentication; the token is cached a
 ```
 document-librarian/
 ├── scripts/
+│   ├── api.py             # FastAPI service: /search, /answer, /health
+│   ├── answer.py          # retrieval-augmented answers with chunk citations
+│   ├── seed.py            # one-shot: pull embedding model, ingest, embed (compose `seed`)
 │   ├── ingest.py          # CLI entry: walk source → extract → enrich → load
 │   ├── query.py           # CLI entry: hybrid/bm25/vector/auto search with filters
 │   ├── embed.py           # dense embeddings via any OpenAI-compatible endpoint
 │   ├── embed_backfill.py  # CLI entry: embed chunks that have no vector yet
-│   ├── vector_store.py    # VectorStore interface + DuckDB cosine implementation
+│   ├── vector_store.py    # VectorStore interface: DuckDB cosine + pgvector (HNSW)
 │   ├── extractors.py      # per-file-type extraction into located chunks
 │   ├── db.py / schema.sql # DuckDB catalog + FTS index
 │   ├── enrich.py          # summaries/tags per effort tier
@@ -239,8 +304,13 @@ document-librarian/
 │   ├── llm_client.py       # OpenAI-compatible LLM access
 │   ├── gdrive_*.py        # optional Google Drive listing/export/auth
 │   └── manifest.py        # build a low-token descriptive index of a catalog
-├── tests/                 # 41 pytest tests + fixtures
-├── config/.env.example
+├── tests/                 # 96 pytest tests + fixtures
+├── demo/corpus/           # small fictional corpus the compose stack seeds
+├── docker/ollama-cpu/     # CPU-only Ollama image (checksum-pinned release)
+├── Dockerfile             # service image (non-root, digest-pinned base)
+├── compose.yaml           # api + pgvector + ollama + seed
+├── .env.example           # compose settings (copy to .env)
+├── config/.env.example    # CLI settings
 ├── requirements.txt
 └── .github/workflows/ci.yml
 ```
