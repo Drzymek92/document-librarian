@@ -1,0 +1,104 @@
+# Document Librarian — the search service, a pgvector store, and a CPU Ollama for embeddings.
+#
+#   cp .env.example .env            # then set POSTGRES_PASSWORD
+#   docker compose up -d --build --wait
+#   curl 'http://127.0.0.1:8000/search?q=how+do+I+roll+back+a+release'
+#   docker compose down             # add -v to drop the catalog, vectors and models
+#
+# Start-up order: pgvector + ollama healthy -> seed (pull the embedding model, ingest
+# demo/corpus, embed it into pgvector) runs to completion -> api starts and serves.
+# Only the API is published, and only on the host's loopback; the database and Ollama
+# are reachable on the compose-internal network alone. No secret lives in this file:
+# the database password comes from .env (see .env.example).
+name: document-librarian
+
+x-app-env: &app-env
+  VECTOR_STORE: pgvector
+  # libpq picks the password up from PGPASSWORD, so it never appears in a DSN or a log line.
+  PGVECTOR_DSN: host=pgvector port=5432 dbname=librarian user=librarian
+  PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+  LLM_BASE_URL: ${LLM_BASE_URL:-http://ollama:11434/v1}
+  # Ollama ignores the key; a hosted gateway needs a real one from .env.
+  LLM_API_KEY: ${LLM_API_KEY:-ollama}
+  LLM_MODEL: ${LLM_MODEL:-llama3.2:3b}
+  LIBRARIAN_DB: /data/librarian.duckdb
+
+services:
+  pgvector:
+    image: pgvector/pgvector:0.8.1-pg17@sha256:3e8b3adfd27b5707128f60956f62a793c3c9326ea8cfaf0eab7adccb5d700b21
+    environment:
+      POSTGRES_USER: librarian
+      POSTGRES_DB: librarian
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "librarian", "-d", "librarian"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  ollama:
+    build:
+      context: docker/ollama-cpu
+    image: document-librarian-ollama:0.40.2-cpu
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  seed:
+    build: .
+    image: document-librarian:local
+    command:
+      - python
+      - -m
+      - scripts.seed
+      - --corpus
+      - /corpus
+      - --db
+      - /data/librarian.duckdb
+      - --embed-model
+      - ${EMBED_MODEL:-nomic-embed-text}
+      - --ollama-url
+      - http://ollama:11434
+    environment: *app-env
+    volumes:
+      - catalog:/data
+      - ./demo/corpus:/corpus:ro
+    depends_on:
+      pgvector:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: document-librarian:local
+    environment: *app-env
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # Read-only: the service never writes the catalog (it opens it read-only too).
+      - catalog:/data:ro
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+      pgvector:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 5s
+
+volumes:
+  pgdata:
+  ollama-models:
+  catalog:
