@@ -55,6 +55,11 @@ def get_embedder(model: str):
         api_key=_api_key(),
         timeout=DEFAULT_TIMEOUT,
         max_retries=DEFAULT_MAX_RETRIES,
+        # Send raw strings, not tiktoken-tokenised integer arrays: OpenAI accepts
+        # both, but other OpenAI-compatible servers (Ollama's /v1 shim among them)
+        # reject token arrays. Chunks are already sized well under any model's
+        # context, so langchain's own length-splitting has nothing to do.
+        check_embedding_ctx_length=False,
     )
 
 
