@@ -27,6 +27,10 @@ MODES = ("auto", "bm25", "vector", "hybrid")
 # ranks don't swamp the sum, small enough that deep ranks still fade out.
 RRF_K = 60
 
+
+class NoEmbeddingsError(RuntimeError):
+    """Vector or hybrid search was asked of a catalog that has no vectors yet."""
+
 # Every result row carries the same keys whichever retriever produced it, so RRF
 # can fuse them and one formatter can render them.
 _SELECT_COLS = (
@@ -90,7 +94,7 @@ def _vector(
     store = get_vector_store(con)
     model = store.locked_model()
     if not model:
-        raise RuntimeError(
+        raise NoEmbeddingsError(
             "This catalog has no embeddings yet. Run "
             "`python -m scripts.embed_backfill --db <catalog>` before using "
             "vector or hybrid search."
@@ -142,7 +146,9 @@ def search(
     filt = dict(types=types, tags=tags, source=source)
 
     if mode == "auto":
-        mode = "hybrid" if db.get_meta(con, "embedding_model") else "bm25"
+        # Ask the configured store, not the catalog table: with a managed store the
+        # vectors (and the model lock) live outside DuckDB.
+        mode = "hybrid" if get_vector_store(con).locked_model() else "bm25"
 
     if mode == "bm25":
         return _bm25(con, query, limit, **filt), "bm25"

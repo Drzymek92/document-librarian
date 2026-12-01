@@ -8,3 +8,6 @@ beautifulsoup4==4.12.3
 langchain-openai==1.1.10
 langchain-core==1.2.17
 python-dotenv==0.21.0
+psycopg[binary]==3.2.13
+pgvector==0.4.1
+numpy==2.5.5
