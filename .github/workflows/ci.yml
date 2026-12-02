@@ -75,6 +75,13 @@ jobs:
           assert hits[0]['filename'] == 'release-process.md', hits[0]
           print('top hit:', hits[0]['filename'], '|', hits[0]['locator'])
           "
+      # The frozen question set (eval/questions.jsonl) through the live /search with the
+      # real nomic-embed-text, scored against eval/baseline_retrieval.json. Fails if any
+      # vector or hybrid metric drops more than the baseline's tolerance (0.05). BM25 is
+      # gated exactly, offline, by tests/test_eval_retrieval.py in the test job.
+      # Stdlib only, so the runner's bare python3 runs it.
+      - name: Retrieval regression gate (vector + hybrid)
+        run: python3 -m scripts.eval_retrieval --url http://127.0.0.1:8000 --modes vector hybrid --check
       - name: Stack logs
         if: failure()
         run: docker compose logs --no-color
