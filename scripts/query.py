@@ -14,7 +14,7 @@ Fusing them is what makes the failure modes stop overlapping.
 import argparse
 import sys
 
-from scripts import db
+from scripts import db, tracing
 from scripts.logger import get_logger
 from scripts.vector_store import Filters, get_vector_store
 
@@ -81,7 +81,10 @@ def _bm25(
         ORDER BY s.score DESC LIMIT ?
     """
     params = [query, *fparams, limit]
-    return [dict(zip(_ROW_KEYS, row)) for row in con.execute(sql, params).fetchall()]
+    with tracing.span("retrieve.bm25", kind="retriever", input=query, limit=limit) as s:
+        rows = [dict(zip(_ROW_KEYS, row)) for row in con.execute(sql, params).fetchall()]
+        tracing.set_output(s, tracing.hits_summary(rows))
+    return rows
 
 
 def _vector(
@@ -91,17 +94,24 @@ def _vector(
 ) -> list[dict]:
     from scripts import embed
 
-    store = get_vector_store(con)
-    model = store.locked_model()
-    if not model:
-        raise NoEmbeddingsError(
-            "This catalog has no embeddings yet. Run "
-            "`python -m scripts.embed_backfill --db <catalog>` before using "
-            "vector or hybrid search."
-        )
-    qvec = embed.embed_query(query, model)
-    return store.search(qvec, limit=limit,
-                        filters=Filters(types=types, tags=tags, source=source))
+    with tracing.span("retrieve.vector", kind="retriever", input=query, limit=limit) as s:
+        store = get_vector_store(con)
+        s.set_attribute(tracing.OBS_METADATA + "store", type(store).__name__)
+        model = store.locked_model()
+        if not model:
+            raise NoEmbeddingsError(
+                "This catalog has no embeddings yet. Run "
+                "`python -m scripts.embed_backfill --db <catalog>` before using "
+                "vector or hybrid search."
+            )
+        # The span sits here, around the call, rather than inside embed_query, so it
+        # is the same span whichever embedder is plugged in.
+        with tracing.span("embed.query", kind="embedding", input=query, model=model):
+            qvec = embed.embed_query(query, model)
+        rows = store.search(qvec, limit=limit,
+                            filters=Filters(types=types, tags=tags, source=source))
+        tracing.set_output(s, tracing.hits_summary(rows))
+    return rows
 
 
 def _rrf(bm25: list[dict], vector: list[dict], limit: int) -> list[dict]:
@@ -114,6 +124,14 @@ def _rrf(bm25: list[dict], vector: list[dict], limit: int) -> list[dict]:
     re-tuned per corpus. Ranks need none, and a chunk both retrievers liked lands
     above one that only a single retriever ranked highly.
     """
+    with tracing.span("fuse.rrf", input={"bm25": len(bm25), "vector": len(vector)},
+                      k=RRF_K, limit=limit) as s:
+        out = _fuse(bm25, vector, limit)
+        tracing.set_output(s, tracing.hits_summary(out))
+    return out
+
+
+def _fuse(bm25: list[dict], vector: list[dict], limit: int) -> list[dict]:
     fused: dict[str, dict] = {}
     for ranked in (bm25, vector):
         for rank, row in enumerate(ranked):
@@ -143,6 +161,17 @@ def search(
     """
     if mode not in MODES:
         raise ValueError(f"Unknown mode '{mode}'. Choose from {list(MODES)}.")
+    with tracing.span("retrieve", kind="chain", input=query, mode=mode, limit=limit) as s:
+        results, mode_used = _search(con, query, limit, types, tags, source, mode)
+        s.set_attribute(tracing.OBS_METADATA + "mode_used", mode_used)
+        tracing.set_output(s, tracing.hits_summary(results))
+    return results, mode_used
+
+
+def _search(
+    con, query: str, limit: int, types: list[str] | None, tags: list[str] | None,
+    source: str | None, mode: str,
+) -> tuple[list[dict], str]:
     filt = dict(types=types, tags=tags, source=source)
 
     if mode == "auto":

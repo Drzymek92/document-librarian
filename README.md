@@ -45,8 +45,11 @@ LLM-generated summaries and topical tags — so you trade cost for richness expl
   index) chosen by one environment variable; both pass the same behavioural contract tests.
 - **One-command stack** — `docker compose up` brings up the service, pgvector and a CPU-only
   Ollama, seeds a demo corpus and embeds it; CI does exactly that and runs a real `/search`.
-- **96 tests** covering every extractor, the ingest pipeline, each retrieval mode, both vector
-  stores, the HTTP API and the compose file.
+- **Opt-in tracing** — OpenTelemetry spans for every request, retriever, query embedding, the
+  fusion step and the answer generation (model, token usage), exported over OTLP/HTTP to a
+  self-hosted Langfuse. Off by default, and off loads nothing.
+- **111 tests** covering every extractor, the ingest pipeline, each retrieval mode, both vector
+  stores, the HTTP API, the trace tree and the compose files.
 
 ## Demo
 
@@ -180,7 +183,9 @@ with no matching passage is refused without a model call.
   swappable `VectorStore` interface (DuckDB exact cosine, or PostgreSQL 17 + pgvector 0.8 HNSW)
 - **Service:** FastAPI + uvicorn; Docker Compose stack with digest-pinned images, a CPU-only
   Ollama (`nomic-embed-text` embeddings, `llama3.2:3b` answers), non-root containers
-- **Testing:** pytest (96 tests; 6 of them need a pgvector database and skip without one),
+- **Observability:** OpenTelemetry SDK + OTLP/HTTP exporter (no vendor SDK), Langfuse v3
+  self-hosted in an optional compose overlay
+- **Testing:** pytest (111 tests; 6 of them need a pgvector database and skip without one),
   reportlab for synthetic PDF fixtures; retrieval tests run offline against a deterministic
   stand-in embedder, so no API key is needed to run the suite
 
@@ -267,6 +272,52 @@ The images carry no credentials and no catalog data and run as non-root users; b
 pinned by digest. CI builds the image as its own fast gate, then brings the whole stack up, waits
 for it to turn healthy, and asserts that a real hybrid `/search` returns ranked hits.
 
+### Tracing (optional, self-hosted Langfuse)
+
+Set `LIBRARIAN_TRACING=otlp` and the service emits OpenTelemetry spans over OTLP/HTTP; leave it
+unset (the default, and what CI runs) and the service's own code loads no OpenTelemetry module
+(langchain's `langsmith` dependency still probes for the installed package on import; nothing is
+configured or exported).
+`compose.langfuse.yaml` is an overlay that runs a self-hosted **Langfuse v3** (web, worker,
+Postgres, ClickHouse, Redis, MinIO) beside the stack, creates its org, project and API key pair
+on first start, and points the API at it:
+
+```bash
+# once: fill the LANGFUSE_* lines in .env (see .env.example), e.g.
+#   LANGFUSE_SALT=$(openssl rand -hex 16)   LANGFUSE_ENCRYPTION_KEY=$(openssl rand -hex 32)
+#   LANGFUSE_INIT_PROJECT_PUBLIC_KEY=pk-lf-$(openssl rand -hex 16)   (and sk-lf-… for the secret)
+docker compose -f compose.yaml -f compose.langfuse.yaml up -d --build --wait
+
+curl -G http://127.0.0.1:8000/search --data-urlencode "q=how do I roll back a release"
+# then open http://127.0.0.1:3000 and sign in with LANGFUSE_INIT_USER_EMAIL / _PASSWORD
+
+docker compose -f compose.yaml -f compose.langfuse.yaml down     # -v also drops the traces
+```
+
+A plain `docker compose up` never reads the overlay, so it starts exactly what it did before.
+Each request is one trace:
+
+```
+GET /search                         POST /answer
+└─ retrieve        (chain)          ├─ retrieve        (chain) ── same subtree as /search
+   ├─ retrieve.bm25    (retriever)  └─ generate        (generation)
+   ├─ retrieve.vector  (retriever)       model, prompt messages, answer,
+   │  └─ embed.query   (embedding)       token usage (input / output / total)
+   └─ fuse.rrf                           when the endpoint reports it
+```
+
+Retriever and fusion spans record the query and the ranked chunk ids, files and scores; the
+generation records the full prompt and answer. Attributes use Langfuse's OTel names
+(`langfuse.observation.type`, `…model.name`, `…usage_details`, `langfuse.trace.name`) plus the
+`gen_ai.*` conventions, and no Langfuse SDK is involved, so any OTLP/HTTP collector works too (set
+the standard `OTEL_EXPORTER_OTLP_*` variables instead of `LANGFUSE_HOST`).
+
+**Scope:** this is a self-hosted, local, single-user setup. Langfuse is published on
+`127.0.0.1` only, its own product telemetry is switched off, and every credential comes from the
+gitignored `.env`. Traces contain the questions, the retrieved passages and the answers, which is
+why tracing is opt-in. The overlay is sized for a laptop, not hardened for a shared deployment
+(no TLS, no SSO, no retention policy).
+
 ### Scope
 
 This is a self-directed portfolio project. It runs locally and in CI; it has not served production
@@ -302,13 +353,15 @@ document-librarian/
 │   ├── enrich.py          # summaries/tags per effort tier
 │   ├── config.py          # effort tiers → model + enrichment selection
 │   ├── llm_client.py       # OpenAI-compatible LLM access
+│   ├── tracing.py         # opt-in OpenTelemetry spans, OTLP/HTTP export (Langfuse-ready)
 │   ├── gdrive_*.py        # optional Google Drive listing/export/auth
 │   └── manifest.py        # build a low-token descriptive index of a catalog
-├── tests/                 # 96 pytest tests + fixtures
+├── tests/                 # 111 pytest tests + fixtures
 ├── demo/corpus/           # small fictional corpus the compose stack seeds
 ├── docker/ollama-cpu/     # CPU-only Ollama image (checksum-pinned release)
 ├── Dockerfile             # service image (non-root, digest-pinned base)
 ├── compose.yaml           # api + pgvector + ollama + seed
+├── compose.langfuse.yaml  # optional overlay: self-hosted Langfuse v3 + tracing on
 ├── .env.example           # compose settings (copy to .env)
 ├── config/.env.example    # CLI settings
 ├── requirements.txt
