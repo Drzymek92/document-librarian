@@ -17,4 +17,7 @@ __pycache__/
 
 # credentials
 *.json
+# ...except the evaluation baselines and reports, which are committed on purpose
+!eval/*.json
+!eval/**/*.json
 *.p12
