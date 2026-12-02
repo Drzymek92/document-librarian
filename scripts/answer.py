@@ -13,7 +13,7 @@ question is empty. A model answer that cites nothing comes back with an empty
 import re
 from collections.abc import Callable
 
-from scripts import query
+from scripts import query, tracing
 from scripts.logger import get_logger
 
 logger = get_logger("answer")
@@ -66,8 +66,9 @@ def answer(
 ) -> dict:
     """Retrieve, generate, cite. Returns {answer, mode, citations, passages}.
 
-    `llm` defaults to `llm_client.llm_call`; it is a parameter so tests (and a
-    future tracing wrapper) can substitute it without monkeypatching.
+    `llm` defaults to `llm_client.llm_call`; it is a parameter so tests can
+    substitute it without monkeypatching. Whatever it is, the call runs inside a
+    `generate` span when tracing is on.
     """
     hits, mode_used = query.search(
         con, question, limit=limit, types=types, tags=tags, source=source, mode=mode
@@ -78,7 +79,13 @@ def answer(
     if llm is None:
         from scripts.llm_client import llm_call as llm
 
-    text = llm(build_prompt(question, hits), system=SYSTEM_PROMPT)
+    prompt = build_prompt(question, hits)
+    # The generation span wraps whatever `llm` is; llm_client.llm_call fills in the
+    # model that answered and the token usage on it (tracing.record_llm_response).
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": prompt}]
+    with tracing.span("generate", kind="generation", input=messages, passages=len(hits)) as s:
+        text = llm(prompt, system=SYSTEM_PROMPT)
+        tracing.set_output(s, text)
     cited = extract_citations(text, len(hits))
     citations = [
         {

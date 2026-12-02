@@ -5,6 +5,7 @@ from langchain_openai import ChatOpenAI
 from langchain_core.messages import SystemMessage, HumanMessage
 from langchain_core.output_parsers import JsonOutputParser
 
+from scripts import tracing
 from scripts.logger import get_logger
 
 logger = get_logger("llm_client")
@@ -48,6 +49,9 @@ def llm_call(prompt: str, system: str | None = None, model: str | None = None,
         messages.append(SystemMessage(content=system))
     messages.append(HumanMessage(content=prompt))
     resp = llm.invoke(messages)
+    # No-op unless tracing is on; then it annotates the caller's generation span.
+    tracing.record_llm_response(resp, requested_model=llm.model_name,
+                                params={"temperature": temperature})
     return resp.content
 
 
