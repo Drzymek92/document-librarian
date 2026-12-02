@@ -1,0 +1,1756 @@
+{
+  "generated_at": "2026-12-02T12:29:25Z",
+  "ragas_version": "0.4.4",
+  "judge_model": "qwen3-16k:14b",
+  "judge_embed_model": "nomic-embed-text",
+  "judge_reasoning_effort": "none",
+  "generator_model": "llama3.2:3b",
+  "retrieval": {
+    "mode": "hybrid",
+    "passages_per_answer": 5
+  },
+  "n_items": 40,
+  "contexts_consistent": 40,
+  "judge_tokens": {
+    "chat_calls": 396,
+    "embedding_calls": 80,
+    "max_prompt_tokens": 1432,
+    "mean_prompt_tokens": 975.7,
+    "num_ctx": 16384,
+    "possibly_truncated_calls": 0,
+    "think_tag_in_content": 0,
+    "calls_with_reasoning": 0
+  },
+  "valid": true,
+  "judge_seconds": 855.3,
+  "aggregate": {
+    "overall": {
+      "faithfulness": {
+        "mean": 0.8421,
+        "n_scored": 36,
+        "n_unscored": 4
+      },
+      "answer_relevancy": {
+        "mean": 0.6476,
+        "n_scored": 40,
+        "n_unscored": 0
+      },
+      "context_precision_with_reference": {
+        "mean": 0.7467,
+        "n_scored": 40,
+        "n_unscored": 0
+      }
+    },
+    "by_kind": {
+      "keyword": {
+        "faithfulness": {
+          "mean": 0.9792,
+          "n_scored": 16,
+          "n_unscored": 2
+        },
+        "answer_relevancy": {
+          "mean": 0.8103,
+          "n_scored": 18,
+          "n_unscored": 0
+        },
+        "context_precision_with_reference": {
+          "mean": 1.0,
+          "n_scored": 18,
+          "n_unscored": 0
+        }
+      },
+      "paraphrase": {
+        "faithfulness": {
+          "mean": 0.7325,
+          "n_scored": 20,
+          "n_unscored": 2
+        },
+        "answer_relevancy": {
+          "mean": 0.5144,
+          "n_scored": 22,
+          "n_unscored": 0
+        },
+        "context_precision_with_reference": {
+          "mean": 0.5394,
+          "n_scored": 22,
+          "n_unscored": 0
+        }
+      }
+    }
+  },
+  "items": [
+    {
+      "id": "q01",
+      "kind": "keyword",
+      "question": "How long are audit logs kept?",
+      "answer": "[1] Application logs are kept for thirty days. Audit logs are kept for one year.",
+      "citations": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Data Retention Policy"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Exceptions"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Communication"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9261654108796368,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 22.9
+    },
+    {
+      "id": "q02",
+      "kind": "paraphrase",
+      "question": "If I need to see what the app was printing five weeks ago, will that output still exist?",
+      "answer": "According to passage [4], Application logs are kept for thirty days. This means that the output from five weeks ago will not still exist.",
+      "citations": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Engineer Onboarding"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 0.5,
+        "answer_relevancy": 0.6163890590815572,
+        "context_precision_with_reference": 0.249999999975
+      },
+      "errors": {},
+      "judge_seconds": 19.6
+    },
+    {
+      "id": "q03",
+      "kind": "keyword",
+      "question": "When do encrypted backups expire?",
+      "answer": "[1] Backups are encrypted and expire after thirty-five days.",
+      "citations": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Exceptions"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Database failover"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8519426297887396,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 17.6
+    },
+    {
+      "id": "q04",
+      "kind": "paraphrase",
+      "question": "What happens to a client's files once they stop being a customer?",
+      "answer": "According to passage [2], customer documents are kept for as long as the account is active, and deleted ninety days after the account closes.",
+      "citations": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Communication"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Database failover"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.6963443919608322,
+        "context_precision_with_reference": 0.49999999995
+      },
+      "errors": {},
+      "judge_seconds": 20.0
+    },
+    {
+      "id": "q05",
+      "kind": "keyword",
+      "question": "How quickly is a deletion request for personal data acknowledged and completed?",
+      "answer": "According to passage [1], a deletion request for personal data is acknowledged within two working days and completed within thirty days.",
+      "citations": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Exceptions"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Communication"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.930863866315813,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 20.7
+    },
+    {
+      "id": "q06",
+      "kind": "paraphrase",
+      "question": "Someone wants us to forget everything we hold about them. Which systems get scrubbed?",
+      "answer": "According to passage [2], deletion requests cover the primary database, the search index, and the vector store.",
+      "citations": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Exceptions"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Data Retention Policy"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.5949886092618502,
+        "context_precision_with_reference": 0.49999999995
+      },
+      "errors": {},
+      "judge_seconds": 21.3
+    },
+    {
+      "id": "q07",
+      "kind": "paraphrase",
+      "question": "Do we go into old snapshots and strip out a person's records when they ask to be forgotten?",
+      "answer": "According to passage [1], when a customer requests their personal data to be erased, deletion covers the primary database, the search index, and the vector store. However, it does not explicitly state what happens to backups. It only mentions that backups age out on their normal schedule rather than being edited.",
+      "citations": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Communication"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Exceptions"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 0.8,
+        "answer_relevancy": 0.6898300283363631,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 29.2
+    },
+    {
+      "id": "q08",
+      "kind": "paraphrase",
+      "question": "Can pending litigation stop us from wiping a customer's information?",
+      "answer": "The passage does not contain the answer to this question.",
+      "citations": [],
+      "context_keys": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Communication"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Database failover"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.0,
+        "context_precision_with_reference": 0.0
+      },
+      "errors": {},
+      "judge_seconds": 18.3
+    },
+    {
+      "id": "q09",
+      "kind": "keyword",
+      "question": "Is data under a legal hold deleted after a deletion request?",
+      "answer": "No, according to passage [1], data under a legal hold is not deleted until the hold is lifted, even after a deletion request.",
+      "citations": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Exceptions"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Exceptions"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Data Retention Policy"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9999999999999996,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 21.9
+    },
+    {
+      "id": "q10",
+      "kind": "keyword",
+      "question": "What counts as a SEV2 incident and who gets paged?",
+      "answer": "According to passage [1], a SEV2 incident is a major feature that is degraded for many users. According to passage [1], the on-call engineer gets paged for a SEV2 incident.",
+      "citations": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Communication"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Incident Runbook"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8480683767865013,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 20.4
+    },
+    {
+      "id": "q11",
+      "kind": "paraphrase",
+      "question": "Nobody can log in or do anything at all. Who has to be woken up?",
+      "answer": "According to passage [3], for a SEV1 incident (where customers cannot use the product at all, or data is at risk), the on-call engineer and the incident commander are paged immediately.",
+      "citations": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Communication"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 0.5,
+        "answer_relevancy": 0.42005193976346994,
+        "context_precision_with_reference": 0.3333333333
+      },
+      "errors": {},
+      "judge_seconds": 23.3
+    },
+    {
+      "id": "q12",
+      "kind": "paraphrase",
+      "question": "There's a small glitch but people can get around it. Does anyone get called out?",
+      "answer": "According to passage [2], a minor defect with a workaround (SEV3) does not require a page, but rather opening a ticket. Since the glitch is described as a \"small glitch\" and people can get around it, it is likely classified as SEV3. Therefore, no one would get called out.",
+      "citations": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Incident Runbook"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Communication"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Deploying"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 0.6666666666666666,
+        "answer_relevancy": 0.58037394765494,
+        "context_precision_with_reference": 0.49999999995
+      },
+      "errors": {},
+      "judge_seconds": 27.5
+    },
+    {
+      "id": "q13",
+      "kind": "keyword",
+      "question": "During database failover, which replica should be promoted?",
+      "answer": "[1] Promote the replica with the least replication lag.",
+      "citations": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Database failover"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Database failover"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Deploying"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.729111110706757,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 19.5
+    },
+    {
+      "id": "q14",
+      "kind": "paraphrase",
+      "question": "Our main Postgres has gone read-only. What should I verify before switching over?",
+      "answer": "[1]",
+      "citations": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Database failover"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Database failover"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": null,
+        "answer_relevancy": 0.38467775094144274,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {
+        "faithfulness": "NaN: RAGAS could not score this item (e.g. the answer states no claim)"
+      },
+      "judge_seconds": 15.6
+    },
+    {
+      "id": "q15",
+      "kind": "paraphrase",
+      "question": "Once the old leader node is repaired, can it simply take over as leader again?",
+      "answer": "There is no passage that directly addresses the question of whether the old leader node can simply take over as leader again after being repaired.",
+      "citations": [],
+      "context_keys": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Database failover"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Communication"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 0.0,
+        "answer_relevancy": 0.0,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 21.3
+    },
+    {
+      "id": "q16",
+      "kind": "keyword",
+      "question": "How long should we expect write errors during a database failover?",
+      "answer": "According to passage [1], we should expect up to two minutes of write errors during a database failover.",
+      "citations": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Database failover"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Database failover"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9457634461032076,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 19.3
+    },
+    {
+      "id": "q17",
+      "kind": "keyword",
+      "question": "How often should the status channel be updated during a SEV1?",
+      "answer": "According to passage [1], the status channel should be updated every thirty minutes during a SEV1.",
+      "citations": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Communication"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Communication"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Deploying"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9671811141032064,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 19.5
+    },
+    {
+      "id": "q18",
+      "kind": "paraphrase",
+      "question": "In a big outage, who speaks to the people using our product?",
+      "answer": "According to passage [3], in a big outage (SEV1), the on-call engineer and the incident commander are immediately paged.",
+      "citations": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Database failover"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Deploying"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.717293027960252,
+        "context_precision_with_reference": 0.0
+      },
+      "errors": {},
+      "judge_seconds": 22.6
+    },
+    {
+      "id": "q19",
+      "kind": "keyword",
+      "question": "When is production access granted to a new engineer?",
+      "answer": "According to passage [1], production access is granted to a new engineer only after the second week.",
+      "citations": [
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Engineer Onboarding"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Deploying"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9630950117086212,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 18.6
+    },
+    {
+      "id": "q20",
+      "kind": "paraphrase",
+      "question": "I just got handed my new computer. What must I do to it before setting anything up?",
+      "answer": "[1]",
+      "citations": [
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Engineer Onboarding"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Tooling"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": null,
+        "answer_relevancy": 0.39452696937641285,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {
+        "faithfulness": "NaN: RAGAS could not score this item (e.g. the answer states no claim)"
+      },
+      "judge_seconds": 16.0
+    },
+    {
+      "id": "q21",
+      "kind": "paraphrase",
+      "question": "How do I get permissions for the code and the bug tracker?",
+      "answer": "According to passage [1], you need to request access to the source repositories, the issue tracker, and the staging environment through the access portal.",
+      "citations": [
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Lexical search"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Tooling"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.6706143952544661,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 23.3
+    },
+    {
+      "id": "q22",
+      "kind": "keyword",
+      "question": "Who does a new engineer pair with on a bug fix in the first week?",
+      "answer": "[1]",
+      "citations": [
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Engineer Onboarding"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": null,
+        "answer_relevancy": 0.43296021345542407,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {
+        "faithfulness": "NaN: RAGAS could not score this item (e.g. the answer states no claim)"
+      },
+      "judge_seconds": 15.3
+    },
+    {
+      "id": "q23",
+      "kind": "paraphrase",
+      "question": "As a newcomer, when do I get to watch someone else carry the pager?",
+      "answer": "You don't get to watch someone else carry the pager until the second week. [4]",
+      "citations": [
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "release-process.md",
+          "locator": "Deploying"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Communication"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Engineer Onboarding"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 0.0,
+        "answer_relevancy": 0.9468951395971382,
+        "context_precision_with_reference": 0.19999999998
+      },
+      "errors": {},
+      "judge_seconds": 18.8
+    },
+    {
+      "id": "q24",
+      "kind": "paraphrase",
+      "question": "Do I need to borrow a teammate's password to run things on my own machine?",
+      "answer": "No, according to passage [1], \"Every service runs locally with a single compose command, so you never need shared credentials to develop.\"",
+      "citations": [
+        {
+          "filename": "onboarding.md",
+          "locator": "Tooling"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "onboarding.md",
+          "locator": "Tooling"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Engineer Onboarding"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 0.6666666666666666,
+        "answer_relevancy": 0.6388496269445533,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 22.1
+    },
+    {
+      "id": "q25",
+      "kind": "keyword",
+      "question": "Which tools should I install: the container runtime and command-line tools?",
+      "answer": "According to passage [1], you should install the container runtime and the project's command-line tools.",
+      "citations": [
+        {
+          "filename": "onboarding.md",
+          "locator": "Tooling"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "onboarding.md",
+          "locator": "Tooling"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Deploying"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.6288820135128438,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 20.7
+    },
+    {
+      "id": "q26",
+      "kind": "keyword",
+      "question": "What is allowed to land on a release branch after the cut?",
+      "answer": "According to passage [1], only fixes for blocking bugs are allowed to land on a release branch after the cut.",
+      "citations": [
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Release Process"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Semantic search"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8855906901015668,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 20.3
+    },
+    {
+      "id": "q27",
+      "kind": "paraphrase",
+      "question": "What do we rehearse schema changes against before shipping?",
+      "answer": "According to passage [3], before shipping, you rehearse schema changes against a copy of production data, as well as running the full test suite and the database migration dry-run.",
+      "citations": [
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Communication"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Database failover"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 0.6666666666666666,
+        "answer_relevancy": 0.682198086843275,
+        "context_precision_with_reference": 0.3333333333
+      },
+      "errors": {},
+      "judge_seconds": 22.0
+    },
+    {
+      "id": "q28",
+      "kind": "keyword",
+      "question": "How long does a release soak in staging before production?",
+      "answer": "According to passage [1], a release soaks in staging for at least one hour under synthetic traffic before being promoted to production.",
+      "citations": [
+        {
+          "filename": "release-process.md",
+          "locator": "Deploying"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "release-process.md",
+          "locator": "Deploying"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Release Process"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Day one"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8508612576368058,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 21.3
+    },
+    {
+      "id": "q29",
+      "kind": "paraphrase",
+      "question": "When a new version first goes live, what share of users get it, and for how long?",
+      "answer": "There is no information in the provided passages about the percentage of users who get a new version when it first goes live, or the duration of this rollout.",
+      "citations": [],
+      "context_keys": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Tooling"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Reciprocal rank fusion"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Semantic search"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.0,
+        "context_precision_with_reference": 0.0
+      },
+      "errors": {},
+      "judge_seconds": 23.3
+    },
+    {
+      "id": "q30",
+      "kind": "keyword",
+      "question": "How do I roll back a release?",
+      "answer": "According to passage [1], rolling back a release means redeploying the previous tagged image; never hot-patch production.",
+      "citations": [
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Release Process"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Database failover"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.806295321926871,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 20.6
+    },
+    {
+      "id": "q31",
+      "kind": "paraphrase",
+      "question": "Which numbers tell us to undo a deploy straight away?",
+      "answer": "According to passage [2], if the canary's error rate rises above one percent, or p95 latency doubles, the deploy should be rolled back immediately.",
+      "citations": [
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "release-process.md",
+          "locator": "Deploying"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.7743179720430254,
+        "context_precision_with_reference": 0.49999999995
+      },
+      "errors": {},
+      "judge_seconds": 22.5
+    },
+    {
+      "id": "q32",
+      "kind": "paraphrase",
+      "question": "Why must schema updates keep working with the previous version of the code?",
+      "answer": "There is no passage that directly answers this question. However, [2] mentions that \"Database migrations must be backward compatible for one release so that a rollback never needs a down-migration.\" This implies that schema updates must be backward compatible, but it does not explicitly state why.",
+      "citations": [
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Communication"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Lexical search"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 0.6,
+        "answer_relevancy": 0.0,
+        "context_precision_with_reference": 0.49999999995
+      },
+      "errors": {},
+      "judge_seconds": 27.8
+    },
+    {
+      "id": "q33",
+      "kind": "keyword",
+      "question": "What should be done after a rollback?",
+      "answer": "[1]",
+      "citations": [
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Database failover"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Before the release"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "First week"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": null,
+        "answer_relevancy": 0.4386699610306113,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {
+        "faithfulness": "NaN: RAGAS could not score this item (e.g. the answer states no claim)"
+      },
+      "judge_seconds": 17.7
+    },
+    {
+      "id": "q34",
+      "kind": "keyword",
+      "question": "What is BM25 search good at?",
+      "answer": "According to passage [1], BM25 search is unbeatable on identifiers, error codes, and product names.",
+      "citations": [
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Lexical search"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Lexical search"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Reciprocal rank fusion"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Search Design Notes"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Semantic search"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8661722800836523,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 22.4
+    },
+    {
+      "id": "q35",
+      "kind": "paraphrase",
+      "question": "How can a lookup find a passage when the two have no vocabulary in common?",
+      "answer": "According to passage [1], a semantic search can find a passage when the two have no vocabulary in common because dense embeddings map text to vectors so that paraphrases land close together.",
+      "citations": [
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Semantic search"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Semantic search"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Lexical search"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Search Design Notes"
+        },
+        {
+          "filename": "onboarding.md",
+          "locator": "Engineer Onboarding"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Reciprocal rank fusion"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 0.6666666666666666,
+        "answer_relevancy": 0.9024990966397318,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 23.7
+    },
+    {
+      "id": "q36",
+      "kind": "paraphrase",
+      "question": "What's the weak spot of the meaning-based retriever?",
+      "answer": "There is no passage that explicitly states the weak spot of the meaning-based retriever.",
+      "citations": [],
+      "context_keys": [
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Search Design Notes"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Reciprocal rank fusion"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Semantic search"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Lexical search"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.0,
+        "context_precision_with_reference": 0.249999999975
+      },
+      "errors": {},
+      "judge_seconds": 19.6
+    },
+    {
+      "id": "q37",
+      "kind": "keyword",
+      "question": "How does reciprocal rank fusion score a chunk?",
+      "answer": "According to passage [1], a chunk is scored by adding one over sixty to its rank in every list it appears in.",
+      "citations": [
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Reciprocal rank fusion"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Reciprocal rank fusion"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Lexical search"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Search Design Notes"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Semantic search"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Database failover"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.6248904780347291,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 18.4
+    },
+    {
+      "id": "q38",
+      "kind": "paraphrase",
+      "question": "Why merge the two lists by position instead of by the numbers each one assigns?",
+      "answer": "According to passage [1], the two result lists are fused by rank, not by score, because \"Raw BM25 scores and cosine similarities live on different scales\". This implies that merging by position (rank) is a better approach than merging by the numbers each one assigns, as it doesn't require per-corpus tuning.",
+      "citations": [
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Reciprocal rank fusion"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Reciprocal rank fusion"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Search Design Notes"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Lexical search"
+        },
+        {
+          "filename": "release-process.md",
+          "locator": "Rolling back"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Semantic search"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 0.75,
+        "answer_relevancy": 0.6474688432544778,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 24.1
+    },
+    {
+      "id": "q39",
+      "kind": "keyword",
+      "question": "How is a customer's personal data deleted, and when is it kept despite a deletion request?",
+      "answer": "According to passage [1], a customer's personal data is deleted within thirty days of a deletion request being acknowledged. However, passage [2] states that data under a legal hold is not deleted until the hold is lifted, even after a deletion request.",
+      "citations": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Exceptions"
+        }
+      ],
+      "context_keys": [
+        {
+          "filename": "data-retention.md",
+          "locator": "Deletion requests"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Exceptions"
+        },
+        {
+          "filename": "data-retention.md",
+          "locator": "Retention periods"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Communication"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 0.6666666666666666,
+        "answer_relevancy": 0.8888699656398139,
+        "context_precision_with_reference": 0.9999999999
+      },
+      "errors": {},
+      "judge_seconds": 26.5
+    },
+    {
+      "id": "q40",
+      "kind": "paraphrase",
+      "question": "What is each of the two ways of finding text good and bad at?",
+      "answer": "According to the passages, the two ways of finding text good and bad at are:\n\n* Dense embeddings: good at finding paraphrases that land close together, and bad at finding rare literal tokens.\n* Lexical search: good at finding identifiers, error codes, and product names, and bad at finding general text.",
+      "citations": [],
+      "context_keys": [
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Semantic search"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Lexical search"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Search Design Notes"
+        },
+        {
+          "filename": "incident-runbook.md",
+          "locator": "Severity levels"
+        },
+        {
+          "filename": "search-design-notes.md",
+          "locator": "Reciprocal rank fusion"
+        }
+      ],
+      "contexts_consistent": true,
+      "scores": {
+        "faithfulness": 0.8333333333333334,
+        "answer_relevancy": 0.9596324918060319,
+        "context_precision_with_reference": 0.0
+      },
+      "errors": {},
+      "judge_seconds": 28.5
+    }
+  ],
+  "answers_citation_only": [
+    "q14",
+    "q20",
+    "q22",
+    "q33"
+  ]
+}

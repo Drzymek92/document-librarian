@@ -16,8 +16,12 @@ Two steps, so a GPU judge is only held for the judging:
            Writes eval/ragas/report.json (per item + aggregate) and eval/ragas/report.md;
            --write-baseline also writes eval/baseline_ragas.json. Needs requirements-eval.txt.
 
+  report   Re-aggregate an existing report.json without calling the judge (the per-item
+           scores are kept as they are).
+
     python -m scripts.eval_ragas collect --url http://127.0.0.1:8000 --generator-model llama3.2:3b
     python -m scripts.eval_ragas judge [--write-baseline]
+    python -m scripts.eval_ragas report [--write-baseline]
 
 Judge configuration is environment-only:
   JUDGE_BASE_URL     OpenAI-compatible base URL of the judge (required)
@@ -39,7 +43,9 @@ indicative, not a benchmark, and deliberately not gated.
 import argparse
 import asyncio
 import json
+import math
 import os
+import re
 import statistics
 import sys
 import time
@@ -61,6 +67,20 @@ DEFAULT_BASELINE = PROJECT_ROOT / "eval" / "baseline_ragas.json"
 
 METRICS = ("faithfulness", "answer_relevancy", "context_precision_with_reference")
 TRUNCATION_MARGIN = 64
+# RAGAS returns NaN rather than raising when it has nothing to score — e.g.
+# faithfulness on an answer that makes no claim (a bare "[1]"). Not a number, so it
+# is recorded as unscorable and counted, never averaged in.
+NAN_REASON = "NaN: RAGAS could not score this item (e.g. the answer states no claim)"
+
+
+def unscorable_to_none(items: list[dict]) -> list[dict]:
+    """Replace NaN scores with None plus the reason, in place; returns the items."""
+    for it in items:
+        for name, value in it["scores"].items():
+            if value is not None and math.isnan(value):
+                it["scores"][name] = None
+                it.setdefault("errors", {})[name] = NAN_REASON
+    return items
 
 
 # --- collect ------------------------------------------------------------------
@@ -124,7 +144,7 @@ def aggregate(items: list[dict], metrics: tuple[str, ...] = METRICS) -> dict:
         for m in metrics:
             vals = [r["scores"][m] for r in rows if r["scores"].get(m) is not None]
             out[m] = {"mean": round(statistics.fmean(vals), 4) if vals else None,
-                      "n_scored": len(vals), "n_failed": len(rows) - len(vals)}
+                      "n_scored": len(vals), "n_unscored": len(rows) - len(vals)}
         return out
     kinds = sorted({r["kind"] for r in items})
     return {"overall": summarise(items),
@@ -196,10 +216,14 @@ async def _judge_async(rows: list[dict], cfg: dict, calls: list[dict]) -> list[d
 
     async def run(name: str, coro) -> tuple[float | None, str | None]:
         try:
-            return float((await coro).value), None
+            value = float((await coro).value)
         except Exception as exc:  # a judge that returns unparseable output scores None
             logger.warning(f"{name} failed: {type(exc).__name__}: {str(exc)[:200]}")
             return None, f"{type(exc).__name__}: {str(exc)[:200]}"
+        if math.isnan(value):
+            logger.warning(f"{name}: {NAN_REASON}")
+            return None, NAN_REASON
+        return value, None
 
     items = []
     for r in rows:
@@ -262,15 +286,49 @@ def build_report(items: list[dict], rows: list[dict], cfg: dict, calls: list[dic
         "judge_tokens": tokens,
         "valid": tokens["possibly_truncated_calls"] == 0 and tokens["think_tag_in_content"] == 0,
         "judge_seconds": round(seconds, 1),
-        "aggregate": aggregate(items),
         "items": items,
     }
+
+
+_CITATION = re.compile(r"\[\d+\]")
+
+
+def citation_only(answer: str) -> bool:
+    """An answer that is nothing but citation markers, e.g. "[1]": it makes no claim."""
+    return not _CITATION.sub("", answer).strip(" \n\t.,;")
+
+
+def finalize(rep: dict) -> dict:
+    """(Re)compute everything derived from the per-item scores: NaN -> unscorable,
+    the aggregates, and the count of citation-only answers. Idempotent, so an old
+    report can be re-aggregated without calling the judge again."""
+    unscorable_to_none(rep["items"])
+    rep["answers_citation_only"] = sorted(it["id"] for it in rep["items"]
+                                          if citation_only(it["answer"]))
+    rep["aggregate"] = aggregate(rep["items"])
+    return rep
+
+
+BASELINE_KEYS = ("generated_at", "ragas_version", "judge_model", "judge_embed_model",
+                 "judge_reasoning_effort", "generator_model", "retrieval", "n_items",
+                 "answers_citation_only", "aggregate")
+
+
+def write_outputs(rep: dict, report: str, report_md: str, baseline: str | None) -> None:
+    Path(report).parent.mkdir(parents=True, exist_ok=True)
+    Path(report).write_text(json.dumps(rep, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    Path(report_md).write_text(report_markdown(rep), encoding="utf-8")
+    if baseline:
+        base = {k: rep[k] for k in BASELINE_KEYS}
+        Path(baseline).write_text(json.dumps(base, indent=2, allow_nan=False) + "\n",
+                                  encoding="utf-8")
+        logger.info(f"Baseline written: {baseline}")
 
 
 def report_markdown(rep: dict) -> str:
     agg = rep["aggregate"]
     def cell(d: dict) -> str:
-        return "failed" if d["mean"] is None else f"{d['mean']:.3f} (n={d['n_scored']})"
+        return "n/a" if d["mean"] is None else f"{d['mean']:.3f} (n={d['n_scored']})"
     lines = [
         "# RAGAS report",
         "",
@@ -298,13 +356,17 @@ def report_markdown(rep: dict) -> str:
         f"{t['think_tag_in_content']}; calls that reasoned: {t['calls_with_reasoning']}. "
         f"Contexts matching /answer's citations: {rep['contexts_consistent']}/{rep['n_items']}.",
         "",
+        f"Answers that are only a citation marker (no claim, so faithfulness cannot be scored and "
+        f"is left out of its mean): {len(rep['answers_citation_only'])} "
+        f"({', '.join(rep['answers_citation_only']) or 'none'}).",
+        "",
         "## Per item",
         "",
         "| id | kind | faithfulness | answer_relevancy | context_precision | cited |",
         "|---|---|---|---|---|---|",
     ]
     def fmt(v: float | None) -> str:
-        return "failed" if v is None else f"{v:.3f}"
+        return "n/a" if v is None else f"{v:.3f}"
     for it in rep["items"]:
         cited = "; ".join(f"{c['filename']} / {c['locator']}" for c in it["citations"]) or "none"
         s = it["scores"]
@@ -335,6 +397,11 @@ def main() -> None:
     j.add_argument("--report-md", default=str(DEFAULT_REPORT_MD))
     j.add_argument("--baseline", default=str(DEFAULT_BASELINE))
     j.add_argument("--write-baseline", action="store_true")
+    r = sub.add_parser("report", help="Re-aggregate an existing report.json (no judge calls)")
+    r.add_argument("--report", default=str(DEFAULT_REPORT))
+    r.add_argument("--report-md", default=str(DEFAULT_REPORT_MD))
+    r.add_argument("--baseline", default=str(DEFAULT_BASELINE))
+    r.add_argument("--write-baseline", action="store_true")
     args = parser.parse_args()
 
     try:
@@ -348,24 +415,24 @@ def main() -> None:
                         f"({sum(r['contexts_consistent'] for r in rows)} context-consistent)")
             return
 
-        cfg = judge_config()
-        rows = _read_jsonl(Path(args.answers))
-        calls: list[dict] = []
-        logger.info(f"Judging {len(rows)} answers with {cfg['model']} "
-                    f"(reasoning_effort={cfg['reasoning_effort'] or 'unset'})")
-        t0 = time.monotonic()
-        items = asyncio.run(_judge_async(rows, cfg, calls))
-        rep = build_report(items, rows, cfg, calls, time.monotonic() - t0)
-        Path(args.report).write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8")
-        Path(args.report_md).write_text(report_markdown(rep), encoding="utf-8")
+        if args.cmd == "report":
+            # json.loads accepts the NaN an older report may hold; finalize removes it.
+            rep = finalize(json.loads(Path(args.report).read_text(encoding="utf-8")))
+        else:
+            cfg = judge_config()
+            rows = _read_jsonl(Path(args.answers))
+            calls: list[dict] = []
+            logger.info(f"Judging {len(rows)} answers with {cfg['model']} "
+                        f"(reasoning_effort={cfg['reasoning_effort'] or 'unset'})")
+            t0 = time.monotonic()
+            items = asyncio.run(_judge_async(rows, cfg, calls))
+            rep = finalize(build_report(items, rows, cfg, calls, time.monotonic() - t0))
+        write_outputs(rep, args.report, args.report_md,
+                      args.baseline if args.write_baseline else None)
         print(json.dumps({"aggregate": rep["aggregate"]["overall"],
-                          "judge_tokens": rep["judge_tokens"], "valid": rep["valid"]}, indent=2))
-        if args.write_baseline:
-            base = {k: rep[k] for k in ("generated_at", "ragas_version", "judge_model",
-                                        "judge_embed_model", "judge_reasoning_effort",
-                                        "generator_model", "retrieval", "n_items", "aggregate")}
-            Path(args.baseline).write_text(json.dumps(base, indent=2) + "\n", encoding="utf-8")
-            logger.info(f"Baseline written: {args.baseline}")
+                          "judge_tokens": rep["judge_tokens"],
+                          "answers_citation_only": rep["answers_citation_only"],
+                          "valid": rep["valid"]}, indent=2))
         if not rep["valid"]:
             logger.error("Judge run marked invalid (possible truncation or leaked <think>)")
             sys.exit(1)

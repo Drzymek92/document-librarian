@@ -1,0 +1,74 @@
+{
+  "generated_at": "2026-12-02T12:29:25Z",
+  "ragas_version": "0.4.4",
+  "judge_model": "qwen3-16k:14b",
+  "judge_embed_model": "nomic-embed-text",
+  "judge_reasoning_effort": "none",
+  "generator_model": "llama3.2:3b",
+  "retrieval": {
+    "mode": "hybrid",
+    "passages_per_answer": 5
+  },
+  "n_items": 40,
+  "answers_citation_only": [
+    "q14",
+    "q20",
+    "q22",
+    "q33"
+  ],
+  "aggregate": {
+    "overall": {
+      "faithfulness": {
+        "mean": 0.8421,
+        "n_scored": 36,
+        "n_unscored": 4
+      },
+      "answer_relevancy": {
+        "mean": 0.6476,
+        "n_scored": 40,
+        "n_unscored": 0
+      },
+      "context_precision_with_reference": {
+        "mean": 0.7467,
+        "n_scored": 40,
+        "n_unscored": 0
+      }
+    },
+    "by_kind": {
+      "keyword": {
+        "faithfulness": {
+          "mean": 0.9792,
+          "n_scored": 16,
+          "n_unscored": 2
+        },
+        "answer_relevancy": {
+          "mean": 0.8103,
+          "n_scored": 18,
+          "n_unscored": 0
+        },
+        "context_precision_with_reference": {
+          "mean": 1.0,
+          "n_scored": 18,
+          "n_unscored": 0
+        }
+      },
+      "paraphrase": {
+        "faithfulness": {
+          "mean": 0.7325,
+          "n_scored": 20,
+          "n_unscored": 2
+        },
+        "answer_relevancy": {
+          "mean": 0.5144,
+          "n_scored": 22,
+          "n_unscored": 0
+        },
+        "context_precision_with_reference": {
+          "mean": 0.5394,
+          "n_scored": 22,
+          "n_unscored": 0
+        }
+      }
+    }
+  }
+}
