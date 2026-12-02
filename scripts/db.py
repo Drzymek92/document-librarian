@@ -26,8 +26,10 @@ def chunk_id_for(doc_id: str, ordinal: int) -> str:
     return f"{doc_id}-{ordinal:05d}"
 
 
-def connect(db_path: str) -> duckdb.DuckDBPyConnection:
-    con = duckdb.connect(db_path)
+def connect(db_path: str, read_only: bool = False) -> duckdb.DuckDBPyConnection:
+    """Open a catalog. `read_only=True` is what the HTTP service uses: it takes a
+    shared lock, so a query process can never block (or corrupt) an ingest."""
+    con = duckdb.connect(db_path, read_only=read_only)
     con.execute("INSTALL fts; LOAD fts;")
     return con
 

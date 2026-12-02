@@ -9,6 +9,23 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # A throwaway pgvector so the store-contract tests run against the real thing,
+    # not just DuckDB. Trust auth: the database lives for one job and is never
+    # reachable from outside the runner, so there is no password to manage.
+    services:
+      pgvector:
+        image: pgvector/pgvector:0.8.1-pg17@sha256:3e8b3adfd27b5707128f60956f62a793c3c9326ea8cfaf0eab7adccb5d700b21
+        env:
+          POSTGRES_USER: librarian
+          POSTGRES_DB: librarian
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U librarian -d librarian"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      PGVECTOR_TEST_DSN: host=localhost port=5432 dbname=librarian user=librarian
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,14 +34,50 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt -r requirements-dev.txt
       - name: Run tests
-        run: pytest tests/
+        run: pytest tests/ -rs
 
   docker:
     needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The fast gate: the image builds. Kept separate so a broken Dockerfile fails
+      # here in seconds, before the slower end-to-end stack below.
       - name: Build image
         run: docker build -t document-librarian:ci .
-      - name: Image runs the CLI
-        run: docker run --rm document-librarian:ci python -m scripts.query --help
+      - name: Throwaway .env for the stack
+        run: echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" > .env
+      # pgvector + Ollama healthy -> seed (pull nomic-embed-text, ingest demo/corpus,
+      # embed into pgvector) completes -> api healthy. --wait fails the step if any
+      # service exits non-zero or never turns healthy.
+      - name: Bring up the stack (service + pgvector + Ollama) and wait for healthy
+        run: docker compose up -d --build --wait --wait-timeout 900
+      - name: Health reports the pgvector store with vectors
+        run: |
+          curl -sf http://127.0.0.1:8000/health | tee health.json
+          python3 -c "
+          import json; h = json.load(open('health.json'))
+          assert h['vector_store']['backend'] == 'PgVectorStore', h
+          assert h['vector_store']['vectors'] > 0, h
+          "
+      - name: A real hybrid /search returns ranked hits with locators
+        run: |
+          curl -sf -G http://127.0.0.1:8000/search \
+            --data-urlencode "q=how do I roll back a release" \
+            --data-urlencode mode=hybrid --data-urlencode limit=5 | tee search.json
+          python3 -c "
+          import json; b = json.load(open('search.json')); hits = b['hits']
+          assert b['mode'] == 'hybrid', b['mode']
+          assert hits, 'no hits'
+          assert [h['rank'] for h in hits] == list(range(1, len(hits) + 1))
+          assert all(a['score'] >= z['score'] for a, z in zip(hits, hits[1:]))
+          assert all(h['locator'] for h in hits)
+          assert hits[0]['filename'] == 'release-process.md', hits[0]
+          print('top hit:', hits[0]['filename'], '|', hits[0]['locator'])
+          "
+      - name: Stack logs
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

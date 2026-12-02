@@ -27,3 +27,9 @@ scripts/outputs/
 *.p12
 *.pem
 *.key
+
+# Compose-only inputs: the demo corpus is mounted, never baked in; the Ollama
+# image has its own build context.
+demo/
+docker/
+.env.*

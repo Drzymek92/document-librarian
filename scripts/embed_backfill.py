@@ -22,6 +22,7 @@ def backfill(con, model: str | None = None, doc_id: str | None = None,
     # The catalog, not the caller, has the last word on the model: mixing
     # dimensionalities inside one catalog breaks cosine comparison silently.
     model = store.ensure_model(requested)
+    store.prune_orphans()
 
     pending = store.missing_chunks(doc_id)
     if not pending:
@@ -56,7 +57,7 @@ def main() -> None:
         con = db.connect(args.db)
         db.init_schema(con)
         written = backfill(con, model=args.model, doc_id=args.doc_id)
-        print(f"Embedded {written} chunks. Catalog total: {db.embedding_count(con)}")
+        print(f"Embedded {written} chunks. Store total: {get_vector_store(con).count()}")
     except Exception:
         logger.exception("Embedding backfill failed")
         sys.exit(1)
