@@ -11,6 +11,10 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .venv/
+.venv-eval/
+
+# The evaluation set and its reports are run against the service, not shipped in it
+eval/
 
 # Tests are run by CI against the source tree, not shipped inside the image
 tests/
