@@ -1,0 +1,8 @@
+# Local LLM-judged evaluation only (scripts/eval_ragas.py judge). Not needed by the
+# service, its image or CI. Install into its own venv: RAGAS pulls a newer langchain
+# than requirements.txt pins.
+#   python -m venv .venv-eval && .venv-eval/bin/pip install -r requirements-eval.txt
+ragas==0.4.4
+openai==3.62.2
+instructor==1.18.0
+httpx==0.29.0

@@ -1,5 +1,6 @@
 # environment
 .venv/
+.venv-eval/
 .env
 
 # data — never commit raw inputs, staged GDrive files, generated outputs, or the catalog
@@ -17,4 +18,7 @@ __pycache__/
 
 # credentials
 *.json
+# ...except the evaluation baselines and reports, which are committed on purpose
+!eval/*.json
+!eval/**/*.json
 *.p12

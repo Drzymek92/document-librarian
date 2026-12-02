@@ -48,7 +48,10 @@ LLM-generated summaries and topical tags — so you trade cost for richness expl
 - **Opt-in tracing** — OpenTelemetry spans for every request, retriever, query embedding, the
   fusion step and the answer generation (model, token usage), exported over OTLP/HTTP to a
   self-hosted Langfuse. Off by default, and off loads nothing.
-- **111 tests** covering every extractor, the ingest pipeline, each retrieval mode, both vector
+- **Measured retrieval, gated in CI** — a frozen, hand-labelled question set (with paraphrases)
+  scores hit@k, recall@k and MRR per retrieval mode; CI fails on a regression. Answer quality is
+  scored locally with RAGAS and a local judge. See [Evaluation](#evaluation).
+- **124 tests** covering every extractor, the ingest pipeline, each retrieval mode, both vector
   stores, the HTTP API, the trace tree and the compose files.
 
 ## Demo
@@ -270,7 +273,8 @@ uvicorn scripts.api:app --host 127.0.0.1 --port 8000    # reads LIBRARIAN_DB, VE
 
 The images carry no credentials and no catalog data and run as non-root users; base images are
 pinned by digest. CI builds the image as its own fast gate, then brings the whole stack up, waits
-for it to turn healthy, and asserts that a real hybrid `/search` returns ranked hits.
+for it to turn healthy, asserts that a real hybrid `/search` returns ranked hits, and runs the
+vector and hybrid retrieval regression gate against it (see [Evaluation](#evaluation)).
 
 ### Tracing (optional, self-hosted Langfuse)
 
@@ -335,6 +339,95 @@ python -m scripts.ingest gdrive <FOLDER_ID> --effort low
 
 The first run opens a browser for one-time authentication; the token is cached and reused after.
 
+## Evaluation
+
+Retrieval quality is measured against a frozen, hand-labelled question set and gated in CI;
+answer quality is scored locally with RAGAS and a local judge model, and reported but not gated.
+
+**The question set** — [`eval/questions.jsonl`](eval/questions.jsonl): 40 questions over
+`demo/corpus/`, each with a short reference answer and its gold chunk(s) named by `filename` +
+`locator` (the heading a chunk came from), which survive a re-ingest where chunk ids do not. 18 are
+keyword lookups; **22 are paraphrases** that share at most two content words with their gold chunk
+(a test enforces that), so lexical overlap alone cannot answer them. Gold labels were written by
+reading the corpus, not by running a retriever, so the gate does not grade itself.
+
+**Retrieval metrics (deterministic, no LLM)** — `scripts/eval_retrieval.py` scores hit@k,
+recall@k (k = 1, 3, 5) and MRR per mode, in-process or over `GET /search`:
+
+```bash
+# in-process against a catalog (BM25 needs no model)
+python -m scripts.seed --corpus demo/corpus --db catalog/eval.duckdb
+python -m scripts.eval_retrieval --db catalog/eval.duckdb --modes bm25 --check
+
+# against the running compose stack (real nomic-embed-text)
+python -m scripts.eval_retrieval --url http://127.0.0.1:8000 --modes vector hybrid --check
+# after an intended change: --write-baseline, and commit eval/baseline_retrieval.json
+```
+
+Baseline ([`eval/baseline_retrieval.json`](eval/baseline_retrieval.json), top 10 per question):
+
+| mode | hit@1 | hit@3 | hit@5 | recall@5 | MRR | MRR, paraphrases only |
+|---|---|---|---|---|---|---|
+| bm25 | 0.525 | 0.675 | 0.700 | 0.688 | 0.594 | 0.261 |
+| vector | 0.725 | 0.925 | 0.975 | 0.975 | 0.835 | 0.730 |
+| hybrid | 0.675 | 0.850 | 0.925 | 0.925 | 0.779 | 0.598 |
+
+BM25 is perfect on the keyword questions and weak on the paraphrases, which is what the set is
+built to show. On this paraphrase-heavy set, RRF fusion scores *below* vector search alone, most
+likely because BM25's wrong guesses on the paraphrases pull the fused ranks down. That is a
+measured result, left as it is rather than tuned away.
+
+**What CI gates:**
+- `test` job — `tests/test_eval_retrieval.py` re-ingests `demo/corpus/`, scores BM25 offline and
+  fails on **any** drop against the baseline (BM25 is exact, so the tolerance is 0). It also
+  checks every gold label names a real chunk, and that the same gate fails on a deliberately
+  reversed ranking.
+- `docker` job — after the compose stack is healthy, the evaluator runs over `/search` with the real
+  `nomic-embed-text` and fails if any vector or hybrid metric drops more than **0.05** below the
+  baseline (two questions' worth of hit@k), which absorbs numeric drift between CPUs without
+  hiding a real regression.
+- A changed question set fails both gates until the baseline is regenerated with it.
+
+**Answer metrics (RAGAS, local only)** — `scripts/eval_ragas.py` runs in two steps so a GPU judge is
+held only for the judging. `collect` calls the stack's real `/answer` (`llama3.2:3b`, hybrid
+retrieval, 5 passages) for every question and fetches the same passages from `/search`, checking
+that each cited chunk is among them. `judge` scores faithfulness, answer relevancy and
+reference-based LLM context precision with RAGAS and a judge behind any OpenAI-compatible endpoint:
+
+```bash
+python -m venv .venv-eval && .venv-eval/bin/pip install -r requirements-eval.txt   # RAGAS pinned
+docker compose up -d --wait && docker compose exec ollama ollama pull llama3.2:3b
+.venv-eval/bin/python -m scripts.eval_ragas collect --url http://127.0.0.1:8000 --generator-model llama3.2:3b
+JUDGE_BASE_URL=http://localhost:11434/v1 JUDGE_MODEL=qwen3-16k:14b \
+  .venv-eval/bin/python -m scripts.eval_ragas judge        # --write-baseline to record it
+```
+
+Latest run ([`eval/ragas/report.md`](eval/ragas/report.md), per item; baseline
+[`eval/baseline_ragas.json`](eval/baseline_ragas.json)): RAGAS 0.4.4, judge `qwen3-16k:14b` (a
+16k-context qwen3 14B, thinking switched off), answers from `llama3.2:3b`.
+
+| metric | all | keyword | paraphrase |
+|---|---|---|---|
+| faithfulness | 0.842 (n=36) | 0.979 (n=16) | 0.733 (n=20) |
+| answer relevancy | 0.648 | 0.810 | 0.514 |
+| context precision (LLM, with reference) | 0.747 | 1.000 | 0.539 |
+
+Four of the 40 answers were a bare citation marker (`[1]`) with no text. They make no claim, so
+RAGAS cannot score their faithfulness and they are counted apart rather than averaged in. Answer
+relevancy still scores them, low (0.38–0.44); context precision grades the retrieval, not the
+answer, and is 1.0 for all four, since the right passage was ranked first. That is a weakness of the 3B generator these numbers expose,
+not something the evaluation hides. Every judge call's prompt-token count is recorded, because
+Ollama's OpenAI endpoint silently truncates a prompt past the model's window: the largest was
+1,432 tokens of a 16,384 window.
+
+**Not gated:** the LLM-judged metrics never run in CI. They need a local judge model and a GPU
+to be practical, and a judge's scores move between runs and between judges, so a hard threshold on
+them would be noise. They are run by hand and committed as a report.
+
+**Scope:** 40 hand-labelled questions over five short fictional documents (20 chunks), labelled by
+one person, and one small local judge model. The numbers are indicative: good for catching a
+regression in this repository, not a benchmark and not comparable to published RAG results.
+
 ## Project Structure
 
 ```
@@ -354,10 +447,13 @@ document-librarian/
 │   ├── config.py          # effort tiers → model + enrichment selection
 │   ├── llm_client.py       # OpenAI-compatible LLM access
 │   ├── tracing.py         # opt-in OpenTelemetry spans, OTLP/HTTP export (Langfuse-ready)
+│   ├── eval_retrieval.py  # deterministic retrieval metrics + the CI regression gate
+│   ├── eval_ragas.py      # local RAGAS answer metrics (collect /answer, then judge)
 │   ├── gdrive_*.py        # optional Google Drive listing/export/auth
 │   └── manifest.py        # build a low-token descriptive index of a catalog
-├── tests/                 # 111 pytest tests + fixtures
+├── tests/                 # 124 pytest tests + fixtures
 ├── demo/corpus/           # small fictional corpus the compose stack seeds
+├── eval/                  # frozen question set, retrieval baseline, RAGAS report + baseline
 ├── docker/ollama-cpu/     # CPU-only Ollama image (checksum-pinned release)
 ├── Dockerfile             # service image (non-root, digest-pinned base)
 ├── compose.yaml           # api + pgvector + ollama + seed
@@ -365,6 +461,7 @@ document-librarian/
 ├── .env.example           # compose settings (copy to .env)
 ├── config/.env.example    # CLI settings
 ├── requirements.txt
+├── requirements-eval.txt  # local-only: RAGAS (pinned) for scripts/eval_ragas.py
 └── .github/workflows/ci.yml
 ```
 
