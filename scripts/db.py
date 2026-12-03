@@ -259,6 +259,40 @@ def set_tags(con: duckdb.DuckDBPyConnection, doc_id: str, tags: list[str]) -> No
         con.executemany("INSERT INTO tags (doc_id, tag) VALUES (?, ?)", rows)
 
 
+# Every table that holds per-document rows. A superseded version is removed from all
+# of them, so nothing of it is left to surface in search, filters or answers.
+_DOC_TABLES = ("chunk_embeddings", "chunks", "doc_metadata", "tags", "documents")
+
+
+def delete_document(con: duckdb.DuckDBPyConnection, doc_id: str) -> None:
+    for table in _DOC_TABLES:
+        con.execute(f"DELETE FROM {table} WHERE doc_id = ?", [doc_id])
+
+
+def supersede_versions(
+    con: duckdb.DuckDBPyConnection, source: str, source_id: str | None, keep_doc_id: str
+) -> int:
+    """Delete every other version of one source document, keeping `keep_doc_id`.
+
+    `doc_id` hashes identity + version, so a file whose mtime (or Drive modifiedTime)
+    moved gets a new id; without this the old version would stay in the catalog next
+    to the new one. Scoped by (source, source_id): a local path never touches a Drive
+    file. Vectors in an external store (pgvector) are not deleted here; they no longer
+    hydrate, and `embed_backfill` prunes them as orphans. Returns how many went.
+    """
+    if not source_id:
+        return 0
+    old = [
+        r[0] for r in con.execute(
+            "SELECT doc_id FROM documents WHERE source = ? AND source_id = ? AND doc_id <> ?",
+            [source, source_id, keep_doc_id],
+        ).fetchall()
+    ]
+    for doc_id in old:
+        delete_document(con, doc_id)
+    return len(old)
+
+
 def existing_versions(con: duckdb.DuckDBPyConnection, source: str) -> dict[str, str]:
     # Map source_id -> source_modified for a given source, to skip unchanged files.
     rows = con.execute(

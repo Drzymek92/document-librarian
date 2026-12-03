@@ -35,7 +35,9 @@ LLM-generated summaries and topical tags — so you trade cost for richness expl
   picks hybrid when the catalog has embeddings and BM25 when it does not. Filters by file type,
   tag, and source apply to every mode.
 - **Idempotent ingestion** — documents are keyed by a hash of identity + modified time, so
-  re-scanning a large folder skips unchanged files.
+  re-scanning a large folder skips unchanged files (`--full` forces a re-ingest), and a changed
+  file replaces its previous version instead of sitting next to it. A file deleted or moved out of
+  the folder is not removed from the catalog.
 - **Local *and* Google Drive sources** — native Google files are exported (Doc→docx, Sheet→xlsx,
   Slides→pdf) before extraction. *(Optional; see Google Drive support below.)*
 - **Two effort tiers** trading token cost for enrichment depth.
@@ -115,7 +117,9 @@ The pipeline is four modular stages, each independently testable:
 1. **Extract** (`extractors.py`) — dispatch by file type to a tuned extractor that produces
    normalized chunks, each with a human-readable `locator`.
 2. **Load** (`db.py`, `schema.sql`) — upsert documents and chunks into DuckDB; a stable
-   `doc_id = hash(path + modified_time)` makes re-ingestion idempotent.
+   `doc_id = hash(path + modified_time)` makes re-ingestion idempotent: an unchanged file is
+   skipped, and a changed one supersedes its older version (matched on source + path or Drive
+   file id), whose chunks, vectors, tags and metadata are deleted with it.
 3. **Enrich** (`enrich.py`, `config.py`) — per effort tier, attach cheap keyword tags or
    LLM-generated summaries + tags.
 4. **Index & Query** (`db.py`, `query.py`, `embed.py`, `vector_store.py`) — rebuild the BM25

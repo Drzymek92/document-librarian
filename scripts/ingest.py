@@ -36,6 +36,11 @@ def _ingest_item(con, item: dict, effort: str | None, do_enrich: bool) -> int:
         "mime_type": item.get("mime_type"),
     })
     db.replace_chunks(con, doc_id, res.chunks)
+    # The new version is in place before the old one goes, so a crash in between
+    # leaves a duplicate for the next run to clear, never a missing document.
+    gone = db.supersede_versions(con, item.get("source", "local"), item.get("source_id"), doc_id)
+    if gone:
+        logger.info(f"Replaced {gone} older version(s) of {item.get('filename') or p.name}")
     if res.metadata:
         db.set_metadata(con, doc_id, res.metadata)
     if do_enrich:
@@ -63,13 +68,20 @@ def ingest_items(
     return n_docs, n_chunks
 
 
-def iter_local_folder(folder: str | Path) -> Iterator[dict]:
+def iter_local_folder(
+    folder: str | Path, known: dict[str, str] | None = None
+) -> Iterator[dict]:
+    """Yield one item per supported file. With `known` (source_id -> mtime, from
+    `db.existing_versions`), files whose mtime is unchanged are skipped."""
     folder = Path(folder)
+    known = known or {}
     for p in sorted(folder.rglob("*")):
         if not p.is_file() or p.suffix.lower() not in SUPPORTED:
             continue
         resolved = str(p.resolve())
         mtime = str(p.stat().st_mtime)
+        if known.get(resolved) == mtime:
+            continue
         yield {
             "local_path": str(p),
             "source": "local",
@@ -83,9 +95,12 @@ def iter_local_folder(folder: str | Path) -> Iterator[dict]:
 
 
 def ingest_local_folder(
-    con, folder: str | Path, effort: str | None = None, do_enrich: bool = True
+    con, folder: str | Path, effort: str | None = None, do_enrich: bool = True,
+    incremental: bool = True,
 ) -> tuple[int, int]:
-    return ingest_items(con, iter_local_folder(folder), effort, do_enrich)
+    """Ingest new and changed files; `incremental=False` re-ingests every file."""
+    known = db.existing_versions(con, "local") if incremental else {}
+    return ingest_items(con, iter_local_folder(folder, known), effort, do_enrich)
 
 
 def ingest_gdrive_folder(
@@ -108,6 +123,7 @@ def main() -> None:
 
     p_local = sub.add_parser("local", help="Ingest a local folder")
     p_local.add_argument("folder")
+    p_local.add_argument("--full", action="store_true", help="Re-ingest all (ignore unchanged)")
 
     p_gd = sub.add_parser("gdrive", help="Ingest a Google Drive folder")
     p_gd.add_argument("folder_id")
@@ -120,7 +136,10 @@ def main() -> None:
     db.init_schema(con)
     try:
         if args.cmd == "local":
-            ingest_local_folder(con, args.folder, args.effort, do_enrich=not args.no_enrich)
+            ingest_local_folder(
+                con, args.folder, args.effort,
+                do_enrich=not args.no_enrich, incremental=not args.full,
+            )
         else:
             ingest_gdrive_folder(
                 con, args.folder_id, args.staging, args.effort,
