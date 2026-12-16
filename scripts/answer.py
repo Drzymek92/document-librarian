@@ -7,8 +7,10 @@ caller gets the answer and the exact passages behind it, so a reader can check a
 claim against its source instead of trusting it.
 
 Two refusals happen without spending a model call: no passages matched, or the
-question is empty. A model answer that cites nothing comes back with an empty
-`citations` list — visible to the caller, never silently dressed up as grounded.
+question is empty. A reply that is only a citation marker is retried once with a
+nudge to state the fact (`retried` in the result says so). A model answer that cites
+nothing comes back with an empty `citations` list — visible to the caller, never
+silently dressed up as grounded.
 """
 import re
 from collections.abc import Callable
@@ -24,6 +26,24 @@ SYSTEM_PROMPT = (
     "If the passages do not contain the answer, say that they do not, and cite nothing. "
     "Do not use outside knowledge."
 )
+
+# One retry when the model replies with nothing but a marker like "[1]" (#2394).
+# Chosen by scripts.tune_answer over two rewritten prompts: on the held-out test split
+# it lifted useful answers from .696 to .821 (paired 95% CI +.054 to +.214) and took
+# citation-only replies from 14% to 0, while the rewritten prompts lost answer content
+# (eval/tuning/answer_report.md). The retry costs a call only when it fires.
+RETRY_NUDGE = (
+    "\n\nYour previous reply was only a citation. Answer in a full sentence that "
+    "states the fact, then cite the passage number."
+)
+
+_ONLY_MARKERS = re.compile(r"\[\d+\]")
+
+
+def is_citation_only(text: str) -> bool:
+    """A reply that is nothing but citation markers, e.g. "[1]": it makes no claim."""
+    return not _ONLY_MARKERS.sub("", text).strip(" \n\t.,;")
+
 
 NO_MATCH_ANSWER = "No passages in the catalog matched this question, so there is nothing to answer from."
 
@@ -64,7 +84,7 @@ def answer(
     source: str | None = None,
     llm: Callable[..., str] | None = None,
 ) -> dict:
-    """Retrieve, generate, cite. Returns {answer, mode, citations, passages}.
+    """Retrieve, generate, cite. Returns {answer, mode, citations, passages, retried}.
 
     `llm` defaults to `llm_client.llm_call`; it is a parameter so tests can
     substitute it without monkeypatching. Whatever it is, the call runs inside a
@@ -74,7 +94,8 @@ def answer(
         con, question, limit=limit, types=types, tags=tags, source=source, mode=mode
     )
     if not hits:
-        return {"answer": NO_MATCH_ANSWER, "mode": mode_used, "citations": [], "passages": 0}
+        return {"answer": NO_MATCH_ANSWER, "mode": mode_used, "citations": [], "passages": 0,
+                "retried": False}
 
     if llm is None:
         from scripts.llm_client import llm_call as llm
@@ -86,6 +107,14 @@ def answer(
     with tracing.span("generate", kind="generation", input=messages, passages=len(hits)) as s:
         text = llm(prompt, system=SYSTEM_PROMPT)
         tracing.set_output(s, text)
+    retried = is_citation_only(text)
+    if retried:
+        logger.info("Reply was only a citation marker; retrying once")
+        retry_messages = [messages[0], {"role": "user", "content": prompt + RETRY_NUDGE}]
+        with tracing.span("generate.retry", kind="generation", input=retry_messages,
+                          passages=len(hits)) as s:
+            text = llm(prompt + RETRY_NUDGE, system=SYSTEM_PROMPT)
+            tracing.set_output(s, text)
     cited = extract_citations(text, len(hits))
     citations = [
         {
@@ -100,4 +129,5 @@ def answer(
     ]
     if not citations:
         logger.warning("Model answer cited no passage")
-    return {"answer": text, "mode": mode_used, "citations": citations, "passages": len(hits)}
+    return {"answer": text, "mode": mode_used, "citations": citations, "passages": len(hits),
+            "retried": retried}

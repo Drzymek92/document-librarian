@@ -75,10 +75,56 @@ def test_compare_flags_drops_beyond_tolerance_only():
 # --- the question set itself ------------------------------------------------
 
 def test_question_set_shape(questions):
-    assert len(questions) >= 30
+    assert len(questions) >= 100
     kinds = [q["kind"] for q in questions]
-    assert kinds.count("paraphrase") >= 15
+    assert kinds.count("paraphrase") >= 50
     assert len({q["id"] for q in questions}) == len(questions)
+
+
+def test_every_question_has_a_split_and_both_splits_cover_every_section(questions):
+    assert all(q.get("split") in ev.SPLITS for q in questions)
+    sections = {(q["gold"][0]["filename"], q["gold"][0]["locator"]) for q in questions}
+    for split in ev.SPLITS:
+        part = ev.select_split(questions, split)
+        assert {(q["gold"][0]["filename"], q["gold"][0]["locator"]) for q in part} == sections
+        assert {q["kind"] for q in part} == {"keyword", "paraphrase"}
+    assert len(ev.select_split(questions, "dev")) + len(ev.select_split(questions, "test")) \
+        == len(questions)
+
+
+def test_split_field_is_validated(tmp_path):
+    bad = tmp_path / "q.jsonl"
+    bad.write_text('{"id": "x", "question": "q", "kind": "keyword", "split": "train", '
+                   '"gold": [{"filename": "a.md", "locator": "A"}]}\n')
+    with pytest.raises(ValueError, match="split"):
+        ev.load_questions(bad)
+
+
+# --- uncertainty ------------------------------------------------------------
+
+def test_bootstrap_ci_brackets_the_mean_and_is_deterministic():
+    vals = [1.0] * 30 + [0.0] * 30
+    lo, hi = ev.bootstrap_ci(vals)
+    assert lo < 0.5 < hi
+    assert (lo, hi) == ev.bootstrap_ci(vals)  # fixed seed
+    assert ev.bootstrap_ci([1.0] * 10) == (1.0, 1.0)
+
+
+def test_paired_bootstrap_separates_a_real_gain_from_none():
+    a = [0.0, 1.0] * 30
+    same = ev.paired_bootstrap(a, list(a))
+    assert same["diff"] == 0 and same["p_b_not_better"] == 1.0
+    better = ev.paired_bootstrap(a, [1.0] * 60)
+    assert better["diff"] == 0.5 and better["ci95"][0] > 0 and better["p_b_not_better"] < 0.01
+    with pytest.raises(ValueError):
+        ev.paired_bootstrap([1.0], [1.0, 0.0])
+
+
+def test_per_question_rebuilds_mrr_and_hits_from_ranks():
+    qs = [{"id": "a"}, {"id": "b"}, {"id": "c"}]
+    ranks = {"a": 1, "b": 4, "c": None}
+    assert ev.per_question(qs, ranks, "mrr") == [1.0, 0.25, 0.0]
+    assert ev.per_question(qs, ranks, "hit@3") == [1.0, 0.0, 0.0]
 
 
 def test_every_gold_label_names_a_real_chunk(corpus_con, questions):

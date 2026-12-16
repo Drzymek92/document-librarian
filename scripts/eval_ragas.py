@@ -338,8 +338,8 @@ def report_markdown(rep: dict) -> str:
         f"`/answer`, {rep['retrieval']['mode']} retrieval, "
         f"{rep['retrieval']['passages_per_answer']} passages each.",
         "",
-        "Indicative only: 40 hand-labelled questions over a 5-document demo corpus, scored by one "
-        "small local judge. Not a benchmark, and not gated in CI.",
+        f"Indicative only: {len(rep['items'])} labelled questions over a 5-document demo corpus, "
+        "scored by one small local judge. Not a benchmark, and not gated in CI.",
         "",
         "| metric | all | keyword | paraphrase |",
         "|---|---|---|---|",

@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from langchain_core.messages import AIMessage
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
-from scripts import api, db, embed_backfill, extractors, ingest, llm_client, tracing
+from scripts import api, db, embed_backfill, extractors, ingest, llm_client, query, tracing
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -89,7 +89,8 @@ def test_hybrid_search_emits_one_span_per_retriever_plus_fusion(client, spans):
     assert _attr(emb, tracing.OBS_MODEL) == "toy-model"
     assert _attr(emb, tracing.OBS_INPUT) == "quick brown fox"
     fuse = s["fuse.rrf"]
-    assert _attr(fuse, tracing.OBS_METADATA + "k") == 60
+    assert _attr(fuse, tracing.OBS_METADATA + "k") == query.DEFAULT_RRF_K
+    assert _attr(fuse, tracing.OBS_METADATA + "bm25_weight") == query.DEFAULT_BM25_WEIGHT
     # Fusion's output is exactly what the endpoint returned, in the same order.
     assert [h["chunk_id"] for h in json.loads(_attr(fuse, tracing.OBS_OUTPUT))] == \
         [h["chunk_id"] for h in r.json()["hits"]]

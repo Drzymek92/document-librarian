@@ -52,3 +52,43 @@ def test_no_hits_means_no_model_call(tmp_path, sample_dir, monkeypatch):
     out = answer.answer(con, "zzzqqq nonexistentterm", llm=boom)
     assert out["citations"] == [] and out["passages"] == 0
     assert out["answer"] == answer.NO_MATCH_ANSWER
+
+
+
+def _fox_catalog(tmp_path, sample_dir, monkeypatch, name):
+    monkeypatch.setattr(extractors, "_default_vision_transcribe", lambda p, m: "Receipt 99.50")
+    con = db.connect(str(tmp_path / name))
+    db.init_schema(con)
+    ingest.ingest_local_folder(con, sample_dir, effort="low")
+    return con
+
+
+def test_a_citation_only_reply_is_retried_once(tmp_path, sample_dir, monkeypatch):
+    con = _fox_catalog(tmp_path, sample_dir, monkeypatch, "r.duckdb")
+    calls = []
+
+    def llm(prompt, system=None):
+        calls.append(prompt)
+        return "[1]" if len(calls) == 1 else "The fox is quick [1]."
+
+    out = answer.answer(con, "quick brown fox", limit=3, llm=llm)
+    assert out["retried"] is True and len(calls) == 2
+    assert calls[1].endswith(answer.RETRY_NUDGE)
+    assert out["answer"] == "The fox is quick [1]." and [c["n"] for c in out["citations"]] == [1]
+
+
+def test_a_reply_with_a_claim_is_not_retried(tmp_path, sample_dir, monkeypatch):
+    con = _fox_catalog(tmp_path, sample_dir, monkeypatch, "n.duckdb")
+    calls = []
+
+    def llm(prompt, system=None):
+        calls.append(prompt)
+        return "The fox is quick [1]."
+
+    out = answer.answer(con, "quick brown fox", limit=3, llm=llm)
+    assert out["retried"] is False and len(calls) == 1
+
+
+def test_citation_only_detection():
+    assert answer.is_citation_only("[1]") and answer.is_citation_only(" [1][2]. ")
+    assert not answer.is_citation_only("Kept for a year [1].")

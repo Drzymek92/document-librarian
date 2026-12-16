@@ -21,6 +21,9 @@ x-app-env: &app-env
   # Ollama ignores the key; a hosted gateway needs a real one from .env.
   LLM_API_KEY: ${LLM_API_KEY:-ollama}
   LLM_MODEL: ${LLM_MODEL:-llama3.2:3b}
+  # Hybrid fusion; blank = the tuned defaults in scripts/query.py (k=1, BM25 weight 0.3).
+  HYBRID_RRF_K: ${HYBRID_RRF_K:-}
+  HYBRID_BM25_WEIGHT: ${HYBRID_BM25_WEIGHT:-}
   LIBRARIAN_DB: /data/librarian.duckdb
 
 services:

@@ -24,10 +24,22 @@ Two ways to get the rankings, same metrics either way:
 `--check` compares against the committed baseline and exits 1 if any metric dropped
 by more than that mode's tolerance (stored in the baseline file). `--write-baseline`
 records the current numbers for the modes that ran, keeping the others.
+
+How much to trust a number:
+
+  split     every question is `dev` or `test`, assigned per gold section so both halves
+            cover the whole corpus. Tune on dev (`--split dev`), report on test; a setting
+            chosen by looking at test numbers has no unbiased score left.
+  ci95      a percentile-bootstrap 95% interval per metric (resampling questions), so a
+            0.03 difference on ~60 questions is not read as a finding.
+  paired    `--compare` prints, per pair of modes, the mean per-question difference and
+            its paired-bootstrap interval: both modes answer the same questions, so the
+            pairing removes question difficulty from the comparison.
 """
 import argparse
 import hashlib
 import json
+import random
 import sys
 import urllib.parse
 import urllib.request
@@ -48,11 +60,15 @@ DEFAULT_LIMIT = 10
 
 # How far a metric may fall below its baseline before --check fails. BM25 is exact
 # (same corpus, same DuckDB, same ranking every time), so any drop is a regression.
-# Vector and hybrid depend on float output from an embedding model; 0.05 is two
-# questions' worth of hit@k on a 40-item set, enough to absorb a rank swap from
+# Vector and hybrid depend on float output from an embedding model; 0.05 is about
+# six questions' worth of hit@k on the 116-item set, enough to absorb a rank swap from
 # CPU-level numeric drift without hiding a real regression. Recorded in the
 # baseline file when it is written, so the gate's tolerance is visible in review.
 DEFAULT_TOLERANCE = {"bm25": 0.0, "vector": 0.05, "hybrid": 0.05}
+
+SPLITS = ("dev", "test")
+N_BOOT = 2000
+BOOT_SEED = 0  # fixed: the same results always print the same intervals
 
 Key = tuple[str, str]  # (filename, locator)
 
@@ -74,6 +90,8 @@ def load_questions(path: Path | str = DEFAULT_QUESTIONS) -> list[dict]:
             raise ValueError(f"{path}:{lineno}: duplicate id {item['id']}")
         if item["kind"] not in ("keyword", "paraphrase"):
             raise ValueError(f"{path}:{lineno}: kind must be keyword|paraphrase")
+        if item.get("split", "dev") not in SPLITS:
+            raise ValueError(f"{path}:{lineno}: split must be dev|test")
         if not item["gold"] or not all(g.get("filename") and g.get("locator") for g in item["gold"]):
             raise ValueError(f"{path}:{lineno}: every gold entry needs filename and locator")
         seen.add(item["id"])
@@ -81,11 +99,20 @@ def load_questions(path: Path | str = DEFAULT_QUESTIONS) -> list[dict]:
     return items
 
 
+def select_split(questions: list[dict], split: str | None) -> list[dict]:
+    """The questions of one split; `None` or "all" keeps every question."""
+    if split in (None, "all"):
+        return questions
+    if split not in SPLITS:
+        raise ValueError(f"split must be one of {SPLITS} or 'all'")
+    return [q for q in questions if q.get("split") == split]
+
+
 def questions_digest(questions: list[dict]) -> str:
     """Hash of what the metrics depend on (id, question, gold), independent of line
     endings and key order — a baseline is only comparable to the set it was made on."""
     canon = [
-        {"id": q["id"], "question": q["question"],
+        {"id": q["id"], "question": q["question"], "split": q.get("split"),
          "gold": sorted([g["filename"], g["locator"]] for g in q["gold"])}
         for q in questions
     ]
@@ -124,19 +151,77 @@ def metric_names(ks: Iterable[int] = KS) -> list[str]:
     return [f"hit@{k}" for k in ks] + [f"recall@{k}" for k in ks if k > 1] + ["mrr"]
 
 
+def item_metrics(ranked: list[Key], gold: set[Key], ks: Iterable[int] = KS) -> dict[str, float]:
+    """Every metric for one question; the aggregates are plain means of these."""
+    ks = list(ks)
+    out = {f"hit@{k}": hit_at_k(ranked, gold, k) for k in ks}
+    out.update({f"recall@{k}": recall_at_k(ranked, gold, k) for k in ks if k > 1})
+    out["mrr"] = reciprocal_rank(ranked, gold)
+    return out
+
+
 def _aggregate(rows: list[dict], ks: Iterable[int]) -> dict[str, float]:
     ks = list(ks)
     n = len(rows)
     if not n:
         return {name: 0.0 for name in metric_names(ks)}
-    out: dict[str, float] = {}
-    for k in ks:
-        out[f"hit@{k}"] = sum(hit_at_k(r["ranked"], r["gold"], k) for r in rows) / n
-    for k in ks:
-        if k > 1:
-            out[f"recall@{k}"] = sum(recall_at_k(r["ranked"], r["gold"], k) for r in rows) / n
-    out["mrr"] = sum(reciprocal_rank(r["ranked"], r["gold"]) for r in rows) / n
-    return {name: round(value, 4) for name, value in out.items()}
+    per = [item_metrics(r["ranked"], r["gold"], ks) for r in rows]
+    return {name: round(sum(m[name] for m in per) / n, 4) for name in metric_names(ks)}
+
+
+# --- uncertainty (stdlib only, so the HTTP path still runs on a bare python3) --
+
+def _percentile(sorted_vals: list[float], q: float) -> float:
+    if not sorted_vals:
+        return 0.0
+    pos = q * (len(sorted_vals) - 1)
+    lo = int(pos)
+    hi = min(lo + 1, len(sorted_vals) - 1)
+    return sorted_vals[lo] + (sorted_vals[hi] - sorted_vals[lo]) * (pos - lo)
+
+
+def bootstrap_ci(values: list[float], n_boot: int = N_BOOT, seed: int = BOOT_SEED,
+                 alpha: float = 0.05) -> tuple[float, float]:
+    """Percentile-bootstrap interval for the mean of per-question values."""
+    if not values:
+        return (0.0, 0.0)
+    rng = random.Random(seed)
+    n = len(values)
+    means = sorted(sum(values[rng.randrange(n)] for _ in range(n)) / n for _ in range(n_boot))
+    return (round(_percentile(means, alpha / 2), 4), round(_percentile(means, 1 - alpha / 2), 4))
+
+
+def paired_bootstrap(a: list[float], b: list[float], n_boot: int = N_BOOT,
+                     seed: int = BOOT_SEED) -> dict:
+    """Mean of (b - a) over the same questions, its 95% interval, and the share of
+    resamples in which b did not beat a (a one-sided bootstrap p-value)."""
+    if len(a) != len(b):
+        raise ValueError("paired comparison needs the same questions on both sides")
+    diffs = [y - x for x, y in zip(a, b)]
+    lo, hi = bootstrap_ci(diffs, n_boot, seed)
+    rng = random.Random(seed + 1)
+    n = len(diffs)
+    not_better = sum(
+        sum(diffs[rng.randrange(n)] for _ in range(n)) <= 0 for _ in range(n_boot)
+    ) if n else n_boot
+    return {"diff": round(sum(diffs) / n, 4) if n else 0.0, "ci95": [lo, hi],
+            "p_b_not_better": round(not_better / n_boot, 4)}
+
+
+def per_question(questions: list[dict], first_gold: dict[str, int | None],
+                 metric: str = "mrr") -> list[float]:
+    """One metric per question, rebuilt from stored first-gold ranks (MRR and hit@k
+    only need that rank). Order follows `questions`, so two modes line up."""
+    out = []
+    for q in questions:
+        rank = first_gold[q["id"]]
+        if metric == "mrr":
+            out.append(1.0 / rank if rank else 0.0)
+        elif metric.startswith("hit@"):
+            out.append(1.0 if rank and rank <= int(metric[4:]) else 0.0)
+        else:
+            raise ValueError(f"{metric} cannot be rebuilt from first-gold ranks")
+    return out
 
 
 def score(questions: list[dict], ranked_by_id: dict[str, list[Key]],
@@ -144,15 +229,22 @@ def score(questions: list[dict], ranked_by_id: dict[str, list[Key]],
     """Overall and per-kind metrics, plus each item's first-gold rank."""
     ks = list(ks)
     rows = [
-        {"id": q["id"], "kind": q["kind"], "gold": gold_keys(q), "ranked": ranked_by_id[q["id"]]}
+        {"id": q["id"], "kind": q["kind"], "split": q.get("split"), "gold": gold_keys(q),
+         "ranked": ranked_by_id[q["id"]]}
         for q in questions
     ]
+    per = [item_metrics(r["ranked"], r["gold"], ks) for r in rows]
     return {
         "n": len(rows),
         "overall": _aggregate(rows, ks),
+        "ci95": {name: list(bootstrap_ci([m[name] for m in per])) for name in metric_names(ks)},
         "by_kind": {
             kind: _aggregate([r for r in rows if r["kind"] == kind], ks)
             for kind in sorted({r["kind"] for r in rows})
+        },
+        "by_split": {
+            split: _aggregate([r for r in rows if r["split"] == split], ks)
+            for split in sorted({r["split"] for r in rows if r["split"]})
         },
         "first_gold_rank": {r["id"]: first_gold_rank(r["ranked"], r["gold"]) for r in rows},
     }
@@ -265,12 +357,31 @@ def format_table(results: dict[str, dict]) -> str:
     if not results:
         return "(no modes evaluated)"
     names = list(next(iter(results.values()))["overall"])
-    lines = [f"{'mode':<8} {'kind':<11} " + " ".join(f"{n:>9}" for n in names)]
+    lines = [f"{'mode':<8} {'group':<11} " + " ".join(f"{n:>9}" for n in names)]
     for mode, r in results.items():
-        groups = [("all", r["overall"])] + list(r["by_kind"].items())
+        groups = ([("all", r["overall"])] + list(r["by_kind"].items())
+                  + list(r.get("by_split", {}).items()))
         for kind, metrics in groups:
             lines.append(f"{mode:<8} {kind:<11} " + " ".join(f"{metrics[n]:>9.4f}" for n in names))
+        if "ci95" in r:
+            lines.append(f"{mode:<8} {'ci95':<11} " + " ".join(
+                f"{r['ci95'][n][0]:.2f}-{r['ci95'][n][1]:.2f}".rjust(9) for n in names))
     return "\n".join(lines)
+
+
+def format_comparisons(results: dict[str, dict], questions: list[dict],
+                       metrics: Iterable[str] = ("mrr", "hit@1")) -> str:
+    """Paired-bootstrap difference for every pair of evaluated modes."""
+    modes = list(results)
+    lines = []
+    for i, a in enumerate(modes):
+        for b in modes[i + 1:]:
+            for m in metrics:
+                r = paired_bootstrap(per_question(questions, results[a]["first_gold_rank"], m),
+                                     per_question(questions, results[b]["first_gold_rank"], m))
+                lines.append(f"{b} - {a} {m}: {r['diff']:+.4f}  95% CI [{r['ci95'][0]:+.4f}, "
+                             f"{r['ci95'][1]:+.4f}]  P({b} not better) = {r['p_b_not_better']:.3f}")
+    return "\n".join(lines) or "(need two modes to compare)"
 
 
 def main() -> None:
@@ -282,6 +393,11 @@ def main() -> None:
     parser.add_argument("--questions", default=str(DEFAULT_QUESTIONS))
     parser.add_argument("--baseline", default=str(DEFAULT_BASELINE))
     parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="Results fetched per question")
+    parser.add_argument("--split", choices=("all", *SPLITS), default="all",
+                        help="Score one split only (tune on dev, report on test). "
+                             "--check/--write-baseline always use the whole set")
+    parser.add_argument("--compare", action="store_true",
+                        help="Print paired-bootstrap differences between the modes")
     parser.add_argument("--source-note", default=None,
                         help="Free text stored with --write-baseline (what produced the numbers)")
     action = parser.add_mutually_exclusive_group()
@@ -292,6 +408,9 @@ def main() -> None:
 
     try:
         questions = load_questions(args.questions)
+        if args.split != "all" and (args.check or args.write_baseline):
+            parser.error("--check and --write-baseline score the whole set; drop --split")
+        questions = select_split(questions, args.split)
         if args.db:
             from scripts import db
             con = db.connect(args.db, read_only=True)
@@ -303,6 +422,8 @@ def main() -> None:
         logger.info(f"Evaluating {len(questions)} questions, modes {args.modes}, via {source}")
         results = evaluate(retrieve, questions, args.modes, args.limit, KS)
         print(format_table(results))
+        if args.compare:
+            print(format_comparisons(results, questions))
         if args.out:
             Path(args.out).write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
 
