@@ -12,6 +12,7 @@ away, dense wins when the wording of the question shares no words with the answe
 Fusing them is what makes the failure modes stop overlapping.
 """
 import argparse
+import os
 import sys
 
 from scripts import db, tracing
@@ -22,10 +23,34 @@ logger = get_logger("query")
 
 MODES = ("auto", "bm25", "vector", "hybrid")
 
-# Reciprocal-rank-fusion constant. k=60 is the value from the original RRF paper
-# (Cormack et al., 2009) and the de-facto default: large enough that the top few
-# ranks don't swamp the sum, small enough that deep ranks still fade out.
-RRF_K = 60
+# Reciprocal-rank-fusion constant from the original RRF paper (Cormack et al., 2009):
+# large enough that the top few ranks don't swamp the sum. It is the equal-weight
+# baseline that tuning is measured against, not the default any more.
+RRF_K_PAPER = 60
+
+# Hybrid defaults, TUNED by scripts/tune_fusion.py on the dev split of
+# eval/questions.jsonl and checked once on the held-out test split
+# (eval/tuning/fusion_report.md). Equal-weight k=60 was the worst setting in the
+# grid on both splits: on paraphrased questions BM25 promotes chunks that merely
+# share a word, and with equal weights those outrank the vector's correct top hit.
+# A small k and a BM25 weight of 0.3 keep the vector order and let BM25 break ties
+# (test MRR .851 vs .820 for k=60, equal weights; on par with vector-only .848).
+# Tuned on a 5-document demo corpus with no identifier-heavy text, where BM25 is
+# strongest: on such a corpus, re-run the tuner on your own labelled questions or
+# raise HYBRID_BM25_WEIGHT.
+DEFAULT_RRF_K = 1.0
+DEFAULT_BM25_WEIGHT = 0.3
+
+
+def fusion_params() -> tuple[float, float]:
+    """(k, bm25 weight) for hybrid search: env HYBRID_RRF_K / HYBRID_BM25_WEIGHT,
+    else the tuned defaults. The vector weight is fixed at 1; only the ratio matters."""
+    # An empty value counts as unset, so compose can pass the variables through blank.
+    k = float(os.environ.get("HYBRID_RRF_K") or DEFAULT_RRF_K)
+    w = float(os.environ.get("HYBRID_BM25_WEIGHT") or DEFAULT_BM25_WEIGHT)
+    if k <= 0 or w < 0:
+        raise ValueError("HYBRID_RRF_K must be > 0 and HYBRID_BM25_WEIGHT >= 0")
+    return k, w
 
 
 class NoEmbeddingsError(RuntimeError):
@@ -114,9 +139,10 @@ def _vector(
     return rows
 
 
-def _rrf(bm25: list[dict], vector: list[dict], limit: int) -> list[dict]:
-    """Reciprocal Rank Fusion: score each chunk 1/(k + rank) in every list it
-    appears in, and sum.
+def _rrf(bm25: list[dict], vector: list[dict], limit: int,
+         params: tuple[float, float] | None = None) -> list[dict]:
+    """Weighted Reciprocal Rank Fusion: score each chunk weight/(k + rank) in every
+    list it appears in, and sum. `params` is (k, bm25 weight); default fusion_params().
 
     Fusing on RANK rather than on score is the whole point — a BM25 score and a
     cosine similarity live on different, unbounded, query-dependent scales, so any
@@ -124,19 +150,25 @@ def _rrf(bm25: list[dict], vector: list[dict], limit: int) -> list[dict]:
     re-tuned per corpus. Ranks need none, and a chunk both retrievers liked lands
     above one that only a single retriever ranked highly.
     """
+    k, w_bm25 = params or fusion_params()
     with tracing.span("fuse.rrf", input={"bm25": len(bm25), "vector": len(vector)},
-                      k=RRF_K, limit=limit) as s:
-        out = _fuse(bm25, vector, limit)
+                      k=k, bm25_weight=w_bm25, limit=limit) as s:
+        out = _fuse(bm25, vector, limit, k=k, weights=(w_bm25, 1.0))
         tracing.set_output(s, tracing.hits_summary(out))
     return out
 
 
-def _fuse(bm25: list[dict], vector: list[dict], limit: int) -> list[dict]:
+def _fuse(bm25: list[dict], vector: list[dict], limit: int, k: float = RRF_K_PAPER,
+          weights: tuple[float, float] = (1.0, 1.0)) -> list[dict]:
+    """Weighted RRF: score = sum over lists of weight / (k + rank), rank from 1.
+    `weights` is (bm25, vector); scripts.tune_fusion searches k and the weights."""
     fused: dict[str, dict] = {}
-    for ranked in (bm25, vector):
-        for rank, row in enumerate(ranked):
+    for ranked, weight in zip((bm25, vector), weights):
+        if not weight:
+            continue
+        for rank, row in enumerate(ranked, 1):
             entry = fused.setdefault(row["chunk_id"], {"row": row, "rrf": 0.0})
-            entry["rrf"] += 1.0 / (RRF_K + rank)
+            entry["rrf"] += weight / (k + rank)
     out = []
     for entry in sorted(fused.values(), key=lambda e: e["rrf"], reverse=True):
         row = dict(entry["row"])

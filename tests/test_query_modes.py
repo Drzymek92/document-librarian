@@ -47,8 +47,10 @@ def test_mode_hybrid(tmp_path, sample_dir, monkeypatch, toy_embedder):
     assert mode == "hybrid"
     assert results and len(results) <= 5
     assert results[0]["score"] >= results[-1]["score"]
-    # Fused scores are RRF sums, so they sit in (0, 2/RRF_K] — never a raw BM25 score.
-    assert all(0 < r["score"] <= 2 / query.RRF_K for r in results)
+    # Fused scores are weighted RRF sums, so they sit in (0, (w_bm25 + 1)/(k + 1)]
+    # — never a raw BM25 score.
+    k, w = query.fusion_params()
+    assert all(0 < r["score"] <= (w + 1) / (k + 1) + 1e-12 for r in results)
 
 
 def test_mode_auto_falls_back_to_bm25_without_vectors(tmp_path, sample_dir, monkeypatch):
@@ -98,15 +100,42 @@ def test_rrf_rewards_agreement_over_a_single_strong_rank():
     vector = [{"chunk_id": "other", "text": "z", "score": 0.9},
               {"chunk_id": "both", "text": "y", "score": 0.8}]
 
-    fused = query._rrf(bm25, vector, limit=10)
+    fused = query._rrf(bm25, vector, limit=10, params=(query.RRF_K_PAPER, 1.0))
     assert fused[0]["chunk_id"] == "both"
-    # Ranks are 1 in each list (0-indexed), so the score is 2/(60+1).
-    assert fused[0]["score"] == pytest.approx(2 / (query.RRF_K + 1))
-    assert fused[1]["score"] == pytest.approx(1 / query.RRF_K)
+    # Rank 2 in each list (ranks start at 1), so the score is 2/(60+2).
+    assert fused[0]["score"] == pytest.approx(2 / (query.RRF_K_PAPER + 2))
+    assert fused[1]["score"] == pytest.approx(1 / (query.RRF_K_PAPER + 1))
 
 
-def test_rrf_k_is_the_published_constant():
-    assert query.RRF_K == 60
+def test_tuned_default_lets_the_vector_top_hit_win_and_bm25_break_ties():
+    """The tuned default (k=1, BM25 weight .3) trades agreement for the vector order:
+    a vector rank-1 chunk beats one both retrievers ranked 2nd, while BM25's top hit
+    can still lift a chunk one place below the vector's first."""
+    assert query.fusion_params() == (query.DEFAULT_RRF_K, query.DEFAULT_BM25_WEIGHT)
+    bm25 = [{"chunk_id": "solo", "score": 9.0}, {"chunk_id": "both", "score": 8.0}]
+    vector = [{"chunk_id": "other", "score": 0.9}, {"chunk_id": "both", "score": 0.8}]
+    assert [r["chunk_id"] for r in query._rrf(bm25, vector, limit=10)][:2] == ["other", "both"]
+    vector = [{"chunk_id": c, "score": 0.9} for c in ("a", "b", "c")]
+    order = [r["chunk_id"] for r in query._rrf([{"chunk_id": "c", "score": 1.0}], vector, 10)]
+    assert order == ["a", "c", "b"]
+
+
+def test_fusion_params_read_the_environment(monkeypatch):
+    monkeypatch.setenv("HYBRID_RRF_K", "60")
+    monkeypatch.setenv("HYBRID_BM25_WEIGHT", "1")
+    assert query.fusion_params() == (60.0, 1.0)
+    monkeypatch.setenv("HYBRID_RRF_K", "")
+    monkeypatch.setenv("HYBRID_BM25_WEIGHT", "")
+    assert query.fusion_params() == (query.DEFAULT_RRF_K, query.DEFAULT_BM25_WEIGHT)
+    monkeypatch.setenv("HYBRID_RRF_K", "0")
+    with pytest.raises(ValueError):
+        query.fusion_params()
+
+
+def test_zero_bm25_weight_is_vector_order():
+    bm25 = [{"chunk_id": "x", "score": 9.0}]
+    vector = [{"chunk_id": "a", "score": 0.9}, {"chunk_id": "b", "score": 0.8}]
+    assert [r["chunk_id"] for r in query._rrf(bm25, vector, 10, params=(60, 0.0))] == ["a", "b"]
 
 
 def test_rrf_deduplicates_chunks_seen_twice():

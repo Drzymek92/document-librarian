@@ -31,7 +31,8 @@ LLM-generated summaries and topical tags — so you trade cost for richness expl
   - **Markdown** — split by headings, with each heading used as the chunk locator.
   - **Images** — transcribed and described by a vision model.
 - **Hybrid retrieval with a mode selector** — `bm25` (lexical), `vector` (dense embeddings,
-  exact cosine), `hybrid` (both, fused by Reciprocal Rank Fusion at k=60), or `auto`, which
+  exact cosine), `hybrid` (both, fused by weighted Reciprocal Rank Fusion, tuned on a held-out
+  split — see Evaluation), or `auto`, which
   picks hybrid when the catalog has embeddings and BM25 when it does not. Filters by file type,
   tag, and source apply to every mode.
 - **Idempotent ingestion** — documents are keyed by a hash of identity + modified time, so
@@ -87,7 +88,7 @@ flowchart TD
     S -- vector --> V[Cosine over chunk embeddings]
     S -- hybrid --> U
     S -- hybrid --> V
-    U --> W[Reciprocal Rank Fusion k=60]
+    U --> W[Weighted Reciprocal Rank Fusion]
     V --> W
     W --> T([Ranked results: file, locator, snippet])
 ```
@@ -131,9 +132,13 @@ The catalog schema separates `documents`, `chunks`, `chunk_embeddings`, `catalog
 
 **Why fuse on rank rather than on score.** A BM25 score and a cosine similarity live on different,
 unbounded, query-dependent scales, so blending them into one number needs a fudge factor that has
-to be re-tuned per corpus. RRF scores each chunk `1/(k + rank)` in every list it appears in and
-sums, so a chunk both retrievers ranked well beats one that only a single retriever loved. `k=60`
-is the value from the original RRF paper.
+to be re-tuned per corpus. RRF scores each chunk `weight/(k + rank)` in every list it appears in and
+sums. The original paper's equal weights and `k=60` were the *worst* setting measured on this
+corpus: on paraphrased questions BM25 promotes chunks that merely share a word. The defaults
+(`k=1`, BM25 weight 0.3, vector weight 1) were chosen on the dev split and checked on the held-out
+test split; they keep the vector order and let BM25 break near-ties. Set `HYBRID_RRF_K` /
+`HYBRID_BM25_WEIGHT` to change them (an identifier-heavy corpus, where BM25 is strongest, likely
+wants a higher BM25 weight), or re-run `scripts.tune_fusion` on your own labelled questions.
 
 **Why vectors live in their own table.** An in-place `UPDATE chunks SET embedding = ?` on a
 variable-length `FLOAT[]` column crashes DuckDB natively on catalogs whose row groups were written
@@ -186,7 +191,7 @@ with no matching passage is refused without a model call.
 - **LLM integration:** langchain-openai against any **OpenAI-compatible** gateway (vision OCR +
   enrichment), configured via environment variables
 - **Optional Google Drive source:** R's `googledrive`/`googlesheets4` bridged through `rpy2`
-- **Retrieval:** BM25 + dense embeddings fused with Reciprocal Rank Fusion (k=60), behind a
+- **Retrieval:** BM25 + dense embeddings fused with weighted Reciprocal Rank Fusion (tuned), behind a
   swappable `VectorStore` interface (DuckDB exact cosine, or PostgreSQL 17 + pgvector 0.8 HNSW)
 - **Service:** FastAPI + uvicorn; Docker Compose stack with digest-pinned images, a CPU-only
   Ollama (`nomic-embed-text` embeddings, `llama3.2:3b` answers), non-root containers
@@ -348,15 +353,24 @@ The first run opens a browser for one-time authentication; the token is cached a
 Retrieval quality is measured against a frozen, hand-labelled question set and gated in CI;
 answer quality is scored locally with RAGAS and a local judge model, and reported but not gated.
 
-**The question set** — [`eval/questions.jsonl`](eval/questions.jsonl): 40 questions over
+**The question set** — [`eval/questions.jsonl`](eval/questions.jsonl): 116 questions over
 `demo/corpus/`, each with a short reference answer and its gold chunk(s) named by `filename` +
-`locator` (the heading a chunk came from), which survive a re-ingest where chunk ids do not. 18 are
-keyword lookups; **22 are paraphrases** that share at most two content words with their gold chunk
-(a test enforces that), so lexical overlap alone cannot answer them. Gold labels were written by
-reading the corpus, not by running a retriever, so the gate does not grade itself.
+`locator` (the heading a chunk came from), which survive a re-ingest where chunk ids do not. 57 are
+keyword lookups; **59 are paraphrases** that share at most two content words with their gold chunk
+(a test enforces that), so lexical overlap alone cannot answer them. The first 40 were written by
+hand; the other 76 were drafted per section by a local `qwen3` 14B and then reviewed one by one (15
+near-duplicates dropped, 12 relabelled keyword because they reused the section's words, 3
+rewritten). Every gold label names the section a question was written from, never a retriever's
+output, so the gate does not grade itself.
+
+**Dev / test split.** Each question is `dev` (60) or `test` (56), alternated within every gold
+section so both halves cover the whole corpus and both kinds. Settings are chosen on dev only;
+test is scored once, after the choice, so its number is still an honest estimate.
 
 **Retrieval metrics (deterministic, no LLM)** — `scripts/eval_retrieval.py` scores hit@k,
-recall@k (k = 1, 3, 5) and MRR per mode, in-process or over `GET /search`:
+recall@k (k = 1, 3, 5) and MRR per mode, in-process or over `GET /search`, with a 95%
+percentile-bootstrap interval per metric (`--split dev|test` scores one half, `--compare` prints
+paired-bootstrap differences between modes):
 
 ```bash
 # in-process against a catalog (BM25 needs no model)
@@ -364,22 +378,39 @@ python -m scripts.seed --corpus demo/corpus --db catalog/eval.duckdb
 python -m scripts.eval_retrieval --db catalog/eval.duckdb --modes bm25 --check
 
 # against the running compose stack (real nomic-embed-text)
-python -m scripts.eval_retrieval --url http://127.0.0.1:8000 --modes vector hybrid --check
+python -m scripts.eval_retrieval --url http://127.0.0.1:8000 --modes vector hybrid --check --compare
 # after an intended change: --write-baseline, and commit eval/baseline_retrieval.json
 ```
 
-Baseline ([`eval/baseline_retrieval.json`](eval/baseline_retrieval.json), top 10 per question):
+Baseline ([`eval/baseline_retrieval.json`](eval/baseline_retrieval.json), top 10 per question, all
+116 questions):
 
-| mode | hit@1 | hit@3 | hit@5 | recall@5 | MRR | MRR, paraphrases only |
+| mode | hit@1 | hit@3 | hit@5 | MRR | MRR 95% CI | MRR, paraphrases only |
 |---|---|---|---|---|---|---|
-| bm25 | 0.525 | 0.675 | 0.700 | 0.688 | 0.594 | 0.261 |
-| vector | 0.725 | 0.925 | 0.975 | 0.975 | 0.835 | 0.730 |
-| hybrid | 0.675 | 0.850 | 0.925 | 0.925 | 0.779 | 0.598 |
+| bm25 | 0.638 | 0.793 | 0.828 | 0.719 | 0.65–0.79 | 0.495 |
+| vector | 0.802 | 0.940 | 0.983 | 0.878 | 0.83–0.92 | 0.813 |
+| hybrid (tuned) | 0.802 | 0.957 | 0.983 | 0.881 | 0.83–0.92 | 0.813 |
 
-BM25 is perfect on the keyword questions and weak on the paraphrases, which is what the set is
-built to show. On this paraphrase-heavy set, RRF fusion scores *below* vector search alone, most
-likely because BM25's wrong guesses on the paraphrases pull the fused ranks down. That is a
-measured result, left as it is rather than tuned away.
+**Tuning, and what it bought.** Two settings were tuned with the split, each by a script that
+writes its report to [`eval/tuning/`](eval/tuning/):
+
+- *Hybrid fusion* ([`fusion_report.md`](eval/tuning/fusion_report.md), `scripts/tune_fusion.py`):
+  a grid over the RRF `k` and the BM25 weight, re-fusing cached BM25 and vector lists with the
+  service's own fusion function. Equal-weight `k=60` was the worst column on both halves; a region
+  of small `k` and low BM25 weight was consistently best, and the dev pick (`k=1`, weight 0.3) sits
+  inside it. On test: MRR 0.851 against 0.820 for the old fusion (paired 95% CI −0.028 to +0.094,
+  so not a significant gain on 56 questions) and level with vector-only (0.848). Hybrid no longer
+  scores *below* vector, which it did before (0.779 vs 0.835), but on this corpus it does not beat
+  it either: BM25 adds little where the embedding model already gets the keyword questions.
+- */answer generation* ([`answer_report.md`](eval/tuning/answer_report.md),
+  `scripts/tune_answer.py`): three system prompts × 3 or 5 passages × an optional retry of a
+  citation-only reply, scored from the gold labels without a judge (`useful` = not citation-only,
+  cites a gold passage, covers half the reference's content words). The current prompt with one
+  retry won on dev; on test it raised useful answers from 0.696 to 0.821 (paired 95% CI +0.054 to
+  +0.214) and citation-only replies from 14% to 0. The two rewritten prompts also removed
+  citation-only replies but lost answer content, so the prompt is unchanged.
+
+These were tuned on a five-document demo corpus; the method transfers, the exact numbers may not.
 
 **What CI gates:**
 - `test` job — `tests/test_eval_retrieval.py` re-ingests `demo/corpus/`, scores BM25 offline and
@@ -388,7 +419,7 @@ measured result, left as it is rather than tuned away.
   reversed ranking.
 - `docker` job — after the compose stack is healthy, the evaluator runs over `/search` with the real
   `nomic-embed-text` and fails if any vector or hybrid metric drops more than **0.05** below the
-  baseline (two questions' worth of hit@k), which absorbs numeric drift between CPUs without
+  baseline (about six questions' worth of hit@k), which absorbs numeric drift between CPUs without
   hiding a real regression.
 - A changed question set fails both gates until the baseline is regenerated with it.
 
@@ -408,19 +439,22 @@ JUDGE_BASE_URL=http://localhost:11434/v1 JUDGE_MODEL=qwen3-16k:14b \
 
 Latest run ([`eval/ragas/report.md`](eval/ragas/report.md), per item; baseline
 [`eval/baseline_ragas.json`](eval/baseline_ragas.json)): RAGAS 0.4.4, judge `qwen3-16k:14b` (a
-16k-context qwen3 14B, thinking switched off), answers from `llama3.2:3b`.
+16k-context qwen3 14B, thinking switched off), answers from `llama3.2:3b` through the service's
+`/answer` (tuned hybrid retrieval, citation-only retry on), all 116 questions.
 
-| metric | all | keyword | paraphrase |
-|---|---|---|---|
-| faithfulness | 0.842 (n=36) | 0.979 (n=16) | 0.733 (n=20) |
-| answer relevancy | 0.648 | 0.810 | 0.514 |
-| context precision (LLM, with reference) | 0.747 | 1.000 | 0.539 |
+| metric | all (n=116) | keyword | paraphrase | first 40 questions: before → after tuning |
+|---|---|---|---|---|
+| faithfulness | 0.847 | 0.950 | 0.747 | 0.842 (n=36) → 0.797 (n=40) |
+| answer relevancy | 0.743 | 0.842 | 0.646 | 0.648 → 0.660 |
+| context precision (LLM, with reference) | 0.868 | 0.950 | 0.789 | 0.747 → 0.805 |
 
-Four of the 40 answers were a bare citation marker (`[1]`) with no text. They make no claim, so
-RAGAS cannot score their faithfulness and they are counted apart rather than averaged in. Answer
-relevancy still scores them, low (0.38–0.44); context precision grades the retrieval, not the
-answer, and is 1.0 for all four, since the right passage was ranked first. That is a weakness of the 3B generator these numbers expose,
-not something the evaluation hides. Every judge call's prompt-token count is recorded, because
+No answer is a bare citation marker any more (4 of the first 40 were, before the retry), so
+faithfulness now scores every item. Context precision rose with the tuned fusion. Faithfulness on
+the 36 items both runs could score fell from 0.842 to 0.775; that change is inside the noise
+(paired bootstrap 95% CI −0.159 to +0.019), but its largest items share one cause: the 3B
+generator sometimes replies that the passages do not cover a question when the gold passage is
+among them. That false refusal is the next weakness these numbers expose, not something the
+evaluation hides. Every judge call's prompt-token count is recorded, because
 Ollama's OpenAI endpoint silently truncates a prompt past the model's window: the largest was
 1,432 tokens of a 16,384 window.
 

@@ -77,6 +77,8 @@ class AnswerResponse(BaseModel):
     mode: str
     citations: list[Citation]
     passages: int = Field(description="How many retrieved passages the model was shown")
+    retried: bool = Field(False, description="The first reply was only a citation marker "
+                                            "and was regenerated once")
 
 
 def create_app(db_path: str | None = None) -> FastAPI:

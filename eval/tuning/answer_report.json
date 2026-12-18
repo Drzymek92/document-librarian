@@ -1,0 +1,1651 @@
+{
+  "questions_digest": "6d8718cc414982d3",
+  "model": "llama3.2:3b",
+  "n_dev": 60,
+  "n_test": 56,
+  "chosen": {
+    "prompt": "current",
+    "limit": 5,
+    "retry": true
+  },
+  "dev": [
+    {
+      "prompt": "current",
+      "limit": 5,
+      "retry": true,
+      "n": 60,
+      "overall": {
+        "useful": 0.8,
+        "citation_only": 0.0,
+        "cites_gold": 0.9167,
+        "false_refusal": 0.0,
+        "ref_recall": 0.7469
+      },
+      "ci95": {
+        "useful": [
+          0.7,
+          0.9
+        ]
+      },
+      "retries_fired": 12
+    },
+    {
+      "prompt": "current",
+      "limit": 3,
+      "retry": true,
+      "n": 60,
+      "overall": {
+        "useful": 0.75,
+        "citation_only": 0.0,
+        "cites_gold": 0.9333,
+        "false_refusal": 0.0,
+        "ref_recall": 0.717
+      },
+      "ci95": {
+        "useful": [
+          0.6333,
+          0.85
+        ]
+      },
+      "retries_fired": 13
+    },
+    {
+      "prompt": "sentence",
+      "limit": 5,
+      "retry": false,
+      "n": 60,
+      "overall": {
+        "useful": 0.75,
+        "citation_only": 0.0,
+        "cites_gold": 0.9667,
+        "false_refusal": 0.0,
+        "ref_recall": 0.6822
+      },
+      "ci95": {
+        "useful": [
+          0.6333,
+          0.85
+        ]
+      },
+      "retries_fired": 0
+    },
+    {
+      "prompt": "sentence",
+      "limit": 5,
+      "retry": true,
+      "n": 60,
+      "overall": {
+        "useful": 0.75,
+        "citation_only": 0.0,
+        "cites_gold": 0.9667,
+        "false_refusal": 0.0,
+        "ref_recall": 0.6822
+      },
+      "ci95": {
+        "useful": [
+          0.6333,
+          0.85
+        ]
+      },
+      "retries_fired": 0
+    },
+    {
+      "prompt": "sentence_example",
+      "limit": 5,
+      "retry": false,
+      "n": 60,
+      "overall": {
+        "useful": 0.6833,
+        "citation_only": 0.0,
+        "cites_gold": 0.9667,
+        "false_refusal": 0.0,
+        "ref_recall": 0.662
+      },
+      "ci95": {
+        "useful": [
+          0.5667,
+          0.8
+        ]
+      },
+      "retries_fired": 0
+    },
+    {
+      "prompt": "sentence_example",
+      "limit": 5,
+      "retry": true,
+      "n": 60,
+      "overall": {
+        "useful": 0.6833,
+        "citation_only": 0.0,
+        "cites_gold": 0.9667,
+        "false_refusal": 0.0,
+        "ref_recall": 0.662
+      },
+      "ci95": {
+        "useful": [
+          0.5667,
+          0.8
+        ]
+      },
+      "retries_fired": 0
+    },
+    {
+      "prompt": "sentence",
+      "limit": 3,
+      "retry": false,
+      "n": 60,
+      "overall": {
+        "useful": 0.6833,
+        "citation_only": 0.0,
+        "cites_gold": 0.9333,
+        "false_refusal": 0.0,
+        "ref_recall": 0.6455
+      },
+      "ci95": {
+        "useful": [
+          0.5667,
+          0.8
+        ]
+      },
+      "retries_fired": 0
+    },
+    {
+      "prompt": "sentence",
+      "limit": 3,
+      "retry": true,
+      "n": 60,
+      "overall": {
+        "useful": 0.6833,
+        "citation_only": 0.0,
+        "cites_gold": 0.9333,
+        "false_refusal": 0.0,
+        "ref_recall": 0.6455
+      },
+      "ci95": {
+        "useful": [
+          0.5667,
+          0.8
+        ]
+      },
+      "retries_fired": 0
+    },
+    {
+      "prompt": "current",
+      "limit": 5,
+      "retry": false,
+      "n": 60,
+      "overall": {
+        "useful": 0.65,
+        "citation_only": 0.2,
+        "cites_gold": 0.9167,
+        "false_refusal": 0.0,
+        "ref_recall": 0.6176
+      },
+      "ci95": {
+        "useful": [
+          0.5333,
+          0.7667
+        ]
+      },
+      "retries_fired": 12
+    },
+    {
+      "prompt": "sentence_example",
+      "limit": 3,
+      "retry": false,
+      "n": 60,
+      "overall": {
+        "useful": 0.6333,
+        "citation_only": 0.0,
+        "cites_gold": 0.9167,
+        "false_refusal": 0.0,
+        "ref_recall": 0.6213
+      },
+      "ci95": {
+        "useful": [
+          0.5,
+          0.75
+        ]
+      },
+      "retries_fired": 0
+    },
+    {
+      "prompt": "sentence_example",
+      "limit": 3,
+      "retry": true,
+      "n": 60,
+      "overall": {
+        "useful": 0.6333,
+        "citation_only": 0.0,
+        "cites_gold": 0.9167,
+        "false_refusal": 0.0,
+        "ref_recall": 0.6213
+      },
+      "ci95": {
+        "useful": [
+          0.5,
+          0.75
+        ]
+      },
+      "retries_fired": 0
+    },
+    {
+      "prompt": "current",
+      "limit": 3,
+      "retry": false,
+      "n": 60,
+      "overall": {
+        "useful": 0.6333,
+        "citation_only": 0.2167,
+        "cites_gold": 0.9333,
+        "false_refusal": 0.0,
+        "ref_recall": 0.5923
+      },
+      "ci95": {
+        "useful": [
+          0.5167,
+          0.75
+        ]
+      },
+      "retries_fired": 13
+    }
+  ],
+  "test": {
+    "current": {
+      "n": 56,
+      "overall": {
+        "useful": 0.6964,
+        "citation_only": 0.1429,
+        "cites_gold": 0.8571,
+        "false_refusal": 0.0357,
+        "ref_recall": 0.6518
+      },
+      "ci95": {
+        "useful": [
+          0.5714,
+          0.8214
+        ]
+      },
+      "retries_fired": 8,
+      "per_item": {
+        "q01": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q02": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.7273,
+          "useful": 1.0
+        },
+        "q03": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q05": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q06": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.5,
+          "useful": 1.0
+        },
+        "q07": {
+          "citation_only": 0.0,
+          "cites_gold": 0.0,
+          "false_refusal": 1.0,
+          "ref_recall": 0.0,
+          "useful": 0.0
+        },
+        "q09": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q11": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.8571,
+          "useful": 1.0
+        },
+        "q12": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.75,
+          "useful": 1.0
+        },
+        "q14": {
+          "citation_only": 1.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.0,
+          "useful": 0.0
+        },
+        "q16": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.8571,
+          "useful": 1.0
+        },
+        "q17": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.5,
+          "useful": 1.0
+        },
+        "q20": {
+          "citation_only": 1.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.0,
+          "useful": 0.0
+        },
+        "q21": {
+          "citation_only": 0.0,
+          "cites_gold": 0.0,
+          "false_refusal": 1.0,
+          "ref_recall": 0.125,
+          "useful": 0.0
+        },
+        "q25": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q27": {
+          "citation_only": 1.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.0,
+          "useful": 0.0
+        },
+        "q28": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q29": {
+          "citation_only": 0.0,
+          "cites_gold": 0.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.0,
+          "useful": 0.0
+        },
+        "q30": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.875,
+          "useful": 1.0
+        },
+        "q32": {
+          "citation_only": 0.0,
+          "cites_gold": 0.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.4167,
+          "useful": 0.0
+        },
+        "q34": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.3846,
+          "useful": 0.0
+        },
+        "q35": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q37": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.7273,
+          "useful": 1.0
+        },
+        "q45": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q46": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q47": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q50": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q54": {
+          "citation_only": 0.0,
+          "cites_gold": 0.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 0.0
+        },
+        "q56": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.8889,
+          "useful": 1.0
+        },
+        "q57": {
+          "citation_only": 0.0,
+          "cites_gold": 0.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.0,
+          "useful": 0.0
+        },
+        "q61": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.8333,
+          "useful": 1.0
+        },
+        "q62": {
+          "citation_only": 1.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.0,
+          "useful": 0.0
+        },
+        "q65": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q67": {
+          "citation_only": 0.0,
+          "cites_gold": 0.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.0,
+          "useful": 0.0
+        },
+        "q70": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.8333,
+          "useful": 1.0
+        },
+        "q72": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.6667,
+          "useful": 1.0
+        },
+        "q74": {
+          "citation_only": 1.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.0,
+          "useful": 0.0
+        },
+        "q77": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q79": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.8333,
+          "useful": 1.0
+        },
+        "q80": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q84": {
+          "citation_only": 1.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.0,
+          "useful": 0.0
+        },
+        "q87": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q88": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q91": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.875,
+          "useful": 1.0
+        },
+        "q92": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.5556,
+          "useful": 1.0
+        },
+        "q96": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.9091,
+          "useful": 1.0
+        },
+        "q98": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q100": {
+          "citation_only": 1.0,
+          "cites_gold": 0.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.0,
+          "useful": 0.0
+        },
+        "q101": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q103": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q106": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.5714,
+          "useful": 1.0
+        },
+        "q109": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q110": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.75,
+          "useful": 1.0
+        },
+        "q111": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.3125,
+          "useful": 0.0
+        },
+        "q112": {
+          "citation_only": 1.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.0,
+          "useful": 0.0
+        },
+        "q116": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.75,
+          "useful": 1.0
+        }
+      }
+    },
+    "chosen": {
+      "n": 56,
+      "overall": {
+        "useful": 0.8214,
+        "citation_only": 0.0,
+        "cites_gold": 0.875,
+        "false_refusal": 0.0357,
+        "ref_recall": 0.7441
+      },
+      "ci95": {
+        "useful": [
+          0.7143,
+          0.9107
+        ]
+      },
+      "retries_fired": 7,
+      "per_item": {
+        "q01": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q02": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.7273,
+          "useful": 1.0
+        },
+        "q03": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q05": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q06": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.5,
+          "useful": 1.0
+        },
+        "q07": {
+          "citation_only": 0.0,
+          "cites_gold": 0.0,
+          "false_refusal": 1.0,
+          "ref_recall": 0.0,
+          "useful": 0.0
+        },
+        "q09": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q11": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.8571,
+          "useful": 1.0
+        },
+        "q12": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.75,
+          "useful": 1.0
+        },
+        "q14": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.8333,
+          "useful": 1.0
+        },
+        "q16": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.8571,
+          "useful": 1.0
+        },
+        "q17": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.5,
+          "useful": 1.0
+        },
+        "q20": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q21": {
+          "citation_only": 0.0,
+          "cites_gold": 0.0,
+          "false_refusal": 1.0,
+          "ref_recall": 0.125,
+          "useful": 0.0
+        },
+        "q25": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q27": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.5,
+          "useful": 1.0
+        },
+        "q28": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q29": {
+          "citation_only": 0.0,
+          "cites_gold": 0.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.0,
+          "useful": 0.0
+        },
+        "q30": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.875,
+          "useful": 1.0
+        },
+        "q32": {
+          "citation_only": 0.0,
+          "cites_gold": 0.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.4167,
+          "useful": 0.0
+        },
+        "q34": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.3846,
+          "useful": 0.0
+        },
+        "q35": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q37": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.7273,
+          "useful": 1.0
+        },
+        "q45": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q46": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q47": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q50": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q54": {
+          "citation_only": 0.0,
+          "cites_gold": 0.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 0.0
+        },
+        "q56": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.8889,
+          "useful": 1.0
+        },
+        "q57": {
+          "citation_only": 0.0,
+          "cites_gold": 0.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.0,
+          "useful": 0.0
+        },
+        "q61": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.8333,
+          "useful": 1.0
+        },
+        "q62": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.375,
+          "useful": 0.0
+        },
+        "q65": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q67": {
+          "citation_only": 0.0,
+          "cites_gold": 0.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.0,
+          "useful": 0.0
+        },
+        "q70": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.8333,
+          "useful": 1.0
+        },
+        "q72": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.6667,
+          "useful": 1.0
+        },
+        "q74": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.5,
+          "useful": 1.0
+        },
+        "q77": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q79": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.8333,
+          "useful": 1.0
+        },
+        "q80": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q84": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.6154,
+          "useful": 1.0
+        },
+        "q87": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q88": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q91": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.875,
+          "useful": 1.0
+        },
+        "q92": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.5556,
+          "useful": 1.0
+        },
+        "q96": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.9091,
+          "useful": 1.0
+        },
+        "q98": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q100": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.6154,
+          "useful": 1.0
+        },
+        "q101": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q103": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q106": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.5714,
+          "useful": 1.0
+        },
+        "q109": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 1.0,
+          "useful": 1.0
+        },
+        "q110": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.75,
+          "useful": 1.0
+        },
+        "q111": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.3125,
+          "useful": 0.0
+        },
+        "q112": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.7333,
+          "useful": 1.0
+        },
+        "q116": {
+          "citation_only": 0.0,
+          "cites_gold": 1.0,
+          "false_refusal": 0.0,
+          "ref_recall": 0.75,
+          "useful": 1.0
+        }
+      }
+    },
+    "paired_useful": {
+      "diff": 0.125,
+      "ci95": [
+        0.0536,
+        0.2143
+      ],
+      "p_b_not_better": 0.0
+    },
+    "answers": {
+      "current": [
+        {
+          "id": "q01",
+          "first": "Audit logs are kept for one year. [1]",
+          "retry": null
+        },
+        {
+          "id": "q02",
+          "first": "According to passage [1], Application logs are kept for thirty days. Since five weeks is greater than thirty days, the output will not exist.",
+          "retry": null
+        },
+        {
+          "id": "q03",
+          "first": "[1] Backups are encrypted and expire after thirty-five days.",
+          "retry": null
+        },
+        {
+          "id": "q05",
+          "first": "According to passage [1], a deletion request for personal data is acknowledged within two working days and completed within thirty days.",
+          "retry": null
+        },
+        {
+          "id": "q06",
+          "first": "According to passage [1], deletion requests cover the primary database, the search index, and the vector store.",
+          "retry": null
+        },
+        {
+          "id": "q07",
+          "first": "The passage does not provide information on what happens to a person's records when they ask to be forgotten.",
+          "retry": null
+        },
+        {
+          "id": "q09",
+          "first": "No, according to passage [1], data under a legal hold is not deleted until the hold is lifted, even after a deletion request.",
+          "retry": null
+        },
+        {
+          "id": "q11",
+          "first": "According to passage [2], if the severity level is SEV1, the on-call engineer and the incident commander must be paged immediately.",
+          "retry": null
+        },
+        {
+          "id": "q12",
+          "first": "According to passage [3], a minor defect with a workaround (SEV3) does not require a page, but rather opening a ticket. Since the glitch is described as a \"small glitch\" and people can get around it, it is likely classified as SEV3, and therefore, no one would get called out.",
+          "retry": null
+        },
+        {
+          "id": "q14",
+          "first": "[1]",
+          "retry": "Before switching over to the replica, you should verify that the primary database has stopped accepting writes and confirm the outage from two independent probes. [1]"
+        },
+        {
+          "id": "q16",
+          "first": "According to passage [1], we should expect up to two minutes of write errors during a database failover.",
+          "retry": null
+        },
+        {
+          "id": "q17",
+          "first": "According to passage [1], the status channel should be updated every thirty minutes during a SEV1.",
+          "retry": null
+        },
+        {
+          "id": "q20",
+          "first": "[1]",
+          "retry": "You must enable full-disk encryption on your laptop before installing anything. [1]"
+        },
+        {
+          "id": "q21",
+          "first": "You do not have enough information to answer this question. The passages provided do not mention how to get permissions for the code and the bug tracker.",
+          "retry": null
+        },
+        {
+          "id": "q25",
+          "first": "According to passage [1], you should install the container runtime and the project's command-line tools.",
+          "retry": null
+        },
+        {
+          "id": "q27",
+          "first": "[1]",
+          "retry": "We rehearse schema changes against a copy of production data before shipping. [1]"
+        },
+        {
+          "id": "q28",
+          "first": "According to passage [3], a release soaks in staging for at least one hour under synthetic traffic before being promoted to production.",
+          "retry": null
+        },
+        {
+          "id": "q29",
+          "first": "There is no information in the provided passages about the share of users who get a new version when it first goes live or for how long.",
+          "retry": null
+        },
+        {
+          "id": "q30",
+          "first": "According to passage [1], rolling back a release means redeploying the previous tagged image; never hot-patch production.",
+          "retry": null
+        },
+        {
+          "id": "q32",
+          "first": "There is no passage that directly answers the question. However, passage [4] (incident-runbook.md, Database failover) mentions that database migrations must be backward compatible for one release, implying that schema updates should keep working with the previous version of the code.",
+          "retry": null
+        },
+        {
+          "id": "q34",
+          "first": "According to passage [1], BM25 search is unbeatable on identifiers, error codes, and product names.",
+          "retry": null
+        },
+        {
+          "id": "q35",
+          "first": "According to passage [1], a semantic search can find a passage when the two have no vocabulary in common, as dense embeddings map text to vectors so that paraphrases land close together.",
+          "retry": null
+        },
+        {
+          "id": "q37",
+          "first": "According to passage [1], a chunk is scored by adding one over sixty to its rank in every list it appears in.",
+          "retry": null
+        },
+        {
+          "id": "q45",
+          "first": "[1] Application logs are kept for thirty days.",
+          "retry": null
+        },
+        {
+          "id": "q46",
+          "first": "[1] Backups are encrypted and expire after thirty-five days.",
+          "retry": null
+        },
+        {
+          "id": "q47",
+          "first": "According to passage [1], a deletion request is acknowledged within two working days and completed within thirty days.",
+          "retry": null
+        },
+        {
+          "id": "q50",
+          "first": "According to passage [1], a deletion request is acknowledged within two working days and completed within thirty days.",
+          "retry": null
+        },
+        {
+          "id": "q54",
+          "first": "According to passage [2], when a deletion request is made, the data under a legal hold is not deleted until the hold is lifted, even after the deletion request is acknowledged and completed.",
+          "retry": null
+        },
+        {
+          "id": "q56",
+          "first": "According to passage [1], for a SEV2 (a major feature is degraded for many users), the on-call engineer should be paged.",
+          "retry": null
+        },
+        {
+          "id": "q57",
+          "first": "According to passage [3], when there's a small bug fix, the onboarding buddy and the on-call engineer need to be informed.",
+          "retry": null
+        },
+        {
+          "id": "q61",
+          "first": "According to passage [1], before moving to another database, you should confirm the outage from two independent probes.",
+          "retry": null
+        },
+        {
+          "id": "q62",
+          "first": "[1]",
+          "retry": "The standby copy with the least replication lag should take over when the main datastore stops taking changes. [1]"
+        },
+        {
+          "id": "q65",
+          "first": "[1] According to the passage, when the primary database stops accepting writes, confirm the outage from two independent probes before acting.",
+          "retry": null
+        },
+        {
+          "id": "q67",
+          "first": "There is no information about the frequency of sending updates to the team in the provided passages.",
+          "retry": null
+        },
+        {
+          "id": "q70",
+          "first": "According to passage [2], one person should be designated as the single voice to customers during an incident.",
+          "retry": null
+        },
+        {
+          "id": "q72",
+          "first": "According to passage [2], to get into the test environment and the codebase, you need to request access to the source repositories, the issue tracker, and the staging environment through the access portal.",
+          "retry": null
+        },
+        {
+          "id": "q74",
+          "first": "[1]",
+          "retry": "Full-disk encryption must be enabled on the laptop before installation. [1]"
+        },
+        {
+          "id": "q77",
+          "first": "According to passage [1], during your first week, you should read the incident runbook and shadow one on-call shift.",
+          "retry": null
+        },
+        {
+          "id": "q79",
+          "first": "According to passage [1], in the first week, a new engineer pairs with their onboarding buddy on one small bug fix and ships it through the normal release process.",
+          "retry": null
+        },
+        {
+          "id": "q80",
+          "first": "According to passage [2], \"Install the container runtime and the project's command-line tools. Every service runs locally with a single compose command, so you never need shared credentials to develop.\" This suggests that you can develop without needing someone else's login info, as the services run locally.",
+          "retry": null
+        },
+        {
+          "id": "q84",
+          "first": "[1]",
+          "retry": "The project enables local development without shared credentials by having every service run locally with a single compose command. [1]"
+        },
+        {
+          "id": "q87",
+          "first": "According to passage [1], after the release branch is created and the tests pass, the steps to document the updates and prepare the release are:\n\n* Write the changelog entry\n* Tag the release candidate",
+          "retry": null
+        },
+        {
+          "id": "q88",
+          "first": "[2] (Before the release) Cut a release branch from main and freeze it: only fixes for blocking bugs land after the cut.",
+          "retry": null
+        },
+        {
+          "id": "q91",
+          "first": "According to passage [4], while the new version is being tested in production, you should keep an eye on the \"error-rate and latency dashboards during the canary window\".",
+          "retry": null
+        },
+        {
+          "id": "q92",
+          "first": "[1] After the first 30 minutes of the canary deployment, the rest of the traffic is promoted to production.",
+          "retry": null
+        },
+        {
+          "id": "q96",
+          "first": "According to passage [4], if the canary's error rate rises above one percent, or p95 latency doubles, you should roll back at once. This means redeploying the previous tagged image; never hot-patch production.",
+          "retry": null
+        },
+        {
+          "id": "q98",
+          "first": "According to passage [1], after a rollback, the following steps need to happen:\n\n1. Open an incident\n2. Write a short post-mortem",
+          "retry": null
+        },
+        {
+          "id": "q100",
+          "first": "[4]",
+          "retry": "Database migrations must be backward compatible for one release to avoid needing down-migrations during rollbacks. [1]"
+        },
+        {
+          "id": "q101",
+          "first": "According to passage [1], BM25 is unbeatable on identifiers, error codes, and product names.",
+          "retry": null
+        },
+        {
+          "id": "q103",
+          "first": "According to passage [1], BM25 ranks chunks by exact term overlap, weighted by how rare each term is.",
+          "retry": null
+        },
+        {
+          "id": "q106",
+          "first": "According to passage [1], very uncommon words tend to get \"smoothed away\" when they're turned into vector representations, allowing paraphrases to land close together.",
+          "retry": null
+        },
+        {
+          "id": "q109",
+          "first": "According to passage [1], rare literal tokens tend to get smoothed away.",
+          "retry": null
+        },
+        {
+          "id": "q110",
+          "first": "According to passage [1], the system decides the score for each chunk when combining results by rank, not by score. Specifically, each chunk earns one over sixty plus its rank in every list it appears in.",
+          "retry": null
+        },
+        {
+          "id": "q111",
+          "first": "According to passage [1], the system uses the rank of each chunk in the list instead of the actual numbers from each method because \"Raw BM25 scores and cosine similarities live on different scales, so fusing ranks needs no per-corpus tuning, and a chunk both retrievers like rises above one that only a single retriever ranked first.\"",
+          "retry": null
+        },
+        {
+          "id": "q112",
+          "first": "[1]",
+          "retry": "The two result lists can be fused by rank, not by score, because raw BM25 scores and cosine similarities live on different scales, making per-corpus tuning unnecessary. [1]"
+        },
+        {
+          "id": "q116",
+          "first": "According to passage [2], your partner for your first small bug fix is your onboarding buddy. The bug fix gets out the door through the normal release process.",
+          "retry": null
+        }
+      ],
+      "chosen": [
+        {
+          "id": "q01",
+          "first": "Audit logs are kept for one year. [1]",
+          "retry": null
+        },
+        {
+          "id": "q02",
+          "first": "According to passage [1], Application logs are kept for thirty days. Since five weeks is greater than thirty days, the output will not exist.",
+          "retry": null
+        },
+        {
+          "id": "q03",
+          "first": "[1] Backups are encrypted and expire after thirty-five days.",
+          "retry": null
+        },
+        {
+          "id": "q05",
+          "first": "According to passage [1], a deletion request for personal data is acknowledged within two working days and completed within thirty days.",
+          "retry": null
+        },
+        {
+          "id": "q06",
+          "first": "According to passage [1], deletion requests cover the primary database, the search index, and the vector store.",
+          "retry": null
+        },
+        {
+          "id": "q07",
+          "first": "The passage does not provide information on what happens to a person's records when they ask to be forgotten.",
+          "retry": null
+        },
+        {
+          "id": "q09",
+          "first": "No, according to passage [1], data under a legal hold is not deleted until the hold is lifted, even after a deletion request.",
+          "retry": null
+        },
+        {
+          "id": "q11",
+          "first": "According to passage [2], if the severity level is SEV1, the on-call engineer and the incident commander must be paged immediately.",
+          "retry": null
+        },
+        {
+          "id": "q12",
+          "first": "According to passage [3], a minor defect with a workaround (SEV3) does not require a page, but rather opening a ticket. Since the glitch is described as a \"small glitch\" and people can get around it, it is likely classified as SEV3, and therefore, no one would get called out.",
+          "retry": null
+        },
+        {
+          "id": "q14",
+          "first": "According to passage [1], before switching over to the replica, you should confirm the outage from two independent probes.",
+          "retry": null
+        },
+        {
+          "id": "q16",
+          "first": "According to passage [1], we should expect up to two minutes of write errors during a database failover.",
+          "retry": null
+        },
+        {
+          "id": "q17",
+          "first": "According to passage [1], the status channel should be updated every thirty minutes during a SEV1.",
+          "retry": null
+        },
+        {
+          "id": "q20",
+          "first": "[1]",
+          "retry": "You must enable full-disk encryption on your laptop before installing anything. [1]"
+        },
+        {
+          "id": "q21",
+          "first": "You do not have enough information to answer this question. The passages provided do not mention how to get permissions for the code and the bug tracker.",
+          "retry": null
+        },
+        {
+          "id": "q25",
+          "first": "According to passage [1], you should install the container runtime and the project's command-line tools.",
+          "retry": null
+        },
+        {
+          "id": "q27",
+          "first": "[1]",
+          "retry": "We rehearse schema changes against a copy of production data before shipping. [1]"
+        },
+        {
+          "id": "q28",
+          "first": "According to passage [3], a release soaks in staging for at least one hour under synthetic traffic before being promoted to production.",
+          "retry": null
+        },
+        {
+          "id": "q29",
+          "first": "There is no information in the provided passages about the share of users who get a new version when it first goes live or for how long.",
+          "retry": null
+        },
+        {
+          "id": "q30",
+          "first": "According to passage [1], rolling back a release means redeploying the previous tagged image; never hot-patch production.",
+          "retry": null
+        },
+        {
+          "id": "q32",
+          "first": "There is no passage that directly answers the question. However, passage [4] (incident-runbook.md, Database failover) mentions that database migrations must be backward compatible for one release, implying that schema updates should keep working with the previous version of the code.",
+          "retry": null
+        },
+        {
+          "id": "q34",
+          "first": "According to passage [1], BM25 search is unbeatable on identifiers, error codes, and product names.",
+          "retry": null
+        },
+        {
+          "id": "q35",
+          "first": "According to passage [1], a semantic search can find a passage when the two have no vocabulary in common, as dense embeddings map text to vectors so that paraphrases land close together.",
+          "retry": null
+        },
+        {
+          "id": "q37",
+          "first": "According to passage [1], a chunk is scored by adding one over sixty to its rank in every list it appears in.",
+          "retry": null
+        },
+        {
+          "id": "q45",
+          "first": "[1] Application logs are kept for thirty days.",
+          "retry": null
+        },
+        {
+          "id": "q46",
+          "first": "[1] Backups are encrypted and expire after thirty-five days.",
+          "retry": null
+        },
+        {
+          "id": "q47",
+          "first": "According to passage [1], a deletion request is acknowledged within two working days and completed within thirty days.",
+          "retry": null
+        },
+        {
+          "id": "q50",
+          "first": "According to passage [1], a deletion request is acknowledged within two working days and completed within thirty days.",
+          "retry": null
+        },
+        {
+          "id": "q54",
+          "first": "According to passage [2], when a deletion request is made, the data under a legal hold is not deleted until the hold is lifted, even after the deletion request is acknowledged and completed.",
+          "retry": null
+        },
+        {
+          "id": "q56",
+          "first": "According to passage [1], for a SEV2 (a major feature is degraded for many users), the on-call engineer should be paged.",
+          "retry": null
+        },
+        {
+          "id": "q57",
+          "first": "According to passage [3], when there's a small bug fix, the onboarding buddy and the on-call engineer need to be informed.",
+          "retry": null
+        },
+        {
+          "id": "q61",
+          "first": "According to passage [1], before moving to another database, you should confirm the outage from two independent probes.",
+          "retry": null
+        },
+        {
+          "id": "q62",
+          "first": "[1]",
+          "retry": "The standby copy with the least replication lag should take over when the main datastore stops taking changes. [1]"
+        },
+        {
+          "id": "q65",
+          "first": "[1] According to the passage, when the primary database stops accepting writes, confirm the outage from two independent probes before acting.",
+          "retry": null
+        },
+        {
+          "id": "q67",
+          "first": "There is no information about sending updates to the team in the provided passages.",
+          "retry": null
+        },
+        {
+          "id": "q70",
+          "first": "According to passage [2], one person should be designated as the single voice to customers during an incident.",
+          "retry": null
+        },
+        {
+          "id": "q72",
+          "first": "According to passage [2], to get into the test environment and the codebase, you need to request access to the source repositories, the issue tracker, and the staging environment through the access portal.",
+          "retry": null
+        },
+        {
+          "id": "q74",
+          "first": "[1]",
+          "retry": "Full-disk encryption must be enabled on the laptop before installation. [1]"
+        },
+        {
+          "id": "q77",
+          "first": "According to passage [1], during your first week, you should read the incident runbook and shadow one on-call shift.",
+          "retry": null
+        },
+        {
+          "id": "q79",
+          "first": "According to passage [1], in the first week, a new engineer pairs with their onboarding buddy on one small bug fix and ships it through the normal release process.",
+          "retry": null
+        },
+        {
+          "id": "q80",
+          "first": "According to passage [2], \"Install the container runtime and the project's command-line tools. Every service runs locally with a single compose command, so you never need shared credentials to develop.\" This suggests that you can develop without needing someone else's login info, as the services run locally.",
+          "retry": null
+        },
+        {
+          "id": "q84",
+          "first": "[1]",
+          "retry": "The project enables local development without shared credentials by having every service run locally with a single compose command. [1]"
+        },
+        {
+          "id": "q87",
+          "first": "According to passage [1], after the release branch is created and the tests pass, the steps to document the updates and prepare the release are:\n\n* Write the changelog entry\n* Tag the release candidate",
+          "retry": null
+        },
+        {
+          "id": "q88",
+          "first": "[2] (Before the release) Cut a release branch from main and freeze it: only fixes for blocking bugs land after the cut.",
+          "retry": null
+        },
+        {
+          "id": "q91",
+          "first": "According to passage [4], while the new version is being tested in production, you should keep an eye on the \"error-rate and latency dashboards during the canary window\".",
+          "retry": null
+        },
+        {
+          "id": "q92",
+          "first": "According to passage [1], after the first 30 minutes of the canary deployment, the rest of the traffic is promoted to production.",
+          "retry": null
+        },
+        {
+          "id": "q96",
+          "first": "According to passage [4], if the canary's error rate rises above one percent, or p95 latency doubles, you should roll back at once. This means redeploying the previous tagged image; never hot-patch production.",
+          "retry": null
+        },
+        {
+          "id": "q98",
+          "first": "According to passage [1], after a rollback, the following steps need to happen:\n\n1. Open an incident\n2. Write a short post-mortem",
+          "retry": null
+        },
+        {
+          "id": "q100",
+          "first": "[4]",
+          "retry": "Database migrations must be backward compatible for one release to avoid needing down-migrations during rollbacks. [1]"
+        },
+        {
+          "id": "q101",
+          "first": "According to passage [1], BM25 is unbeatable on identifiers, error codes, and product names.",
+          "retry": null
+        },
+        {
+          "id": "q103",
+          "first": "According to passage [1], BM25 ranks chunks by exact term overlap, weighted by how rare each term is.",
+          "retry": null
+        },
+        {
+          "id": "q106",
+          "first": "According to passage [1], very uncommon words tend to get \"smoothed away\" when they're turned into vector representations, allowing paraphrases to land close together.",
+          "retry": null
+        },
+        {
+          "id": "q109",
+          "first": "According to passage [1], rare literal tokens tend to get smoothed away.",
+          "retry": null
+        },
+        {
+          "id": "q110",
+          "first": "According to passage [1], the system decides the score for each chunk when combining results by rank, not by score. Specifically, each chunk earns one over sixty plus its rank in every list it appears in.",
+          "retry": null
+        },
+        {
+          "id": "q111",
+          "first": "According to passage [1], the system uses the rank of each chunk in the list instead of the actual numbers from each method because \"Raw BM25 scores and cosine similarities live on different scales, so fusing ranks needs no per-corpus tuning, and a chunk both retrievers like rises above one that only a single retriever ranked first.\"",
+          "retry": null
+        },
+        {
+          "id": "q112",
+          "first": "[1]",
+          "retry": "The two result lists can be fused by rank, not by score, because raw BM25 scores and cosine similarities live on different scales, making per-corpus tuning unnecessary. [1]"
+        },
+        {
+          "id": "q116",
+          "first": "According to passage [2], your partner for your first small bug fix is your onboarding buddy. The bug fix gets out the door through the normal release process.",
+          "retry": null
+        }
+      ]
+    }
+  }
+}

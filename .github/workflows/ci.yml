@@ -41,6 +41,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Every image this job pulls is public, so it needs no Docker Hub credentials.
+      # On 2026-12-16 the runner VMs (three regions) started presenting credentials
+      # that auth.docker.io rejected — 401 "incorrect username or password" on the
+      # first pull — while an anonymous token request succeeded. Drop whatever the VM
+      # carries and pull anonymously. Prints registry names only, never a credential.
+      - name: Pull from Docker Hub anonymously
+        run: |
+          if [ -f ~/.docker/config.json ]; then
+            echo "docker client config before:"
+            jq -c '{auths: ((.auths // {}) | keys), credsStore, credHelpers}' ~/.docker/config.json
+          fi
+          docker logout docker.io || true
+          docker logout https://index.docker.io/v1/ || true
+          code=$(curl -s -o /dev/null -w '%{http_code}' \
+            "https://auth.docker.io/token?service=registry.docker.io&scope=repository:docker/dockerfile:pull")
+          echo "anonymous Docker Hub token request: HTTP $code"
       # The fast gate: the image builds. Kept separate so a broken Dockerfile fails
       # here in seconds, before the slower end-to-end stack below.
       - name: Build image
